@@ -121,6 +121,31 @@ The design guide, `node_modules/@himlio/site/docs/design.md`, says how. In short
 4. `npm run verify`, then `npm run dev`, `npm run fixtures` and look at the pages and the block
    gallery. Content-model migrations run by themselves on the first request.
 
+## Starting from an existing website
+
+When a site is built for a business that has a website already (a prospect we pitch to, or a
+customer moving to Himlio), its content comes from there. Work in this order:
+
+1. **Study the current site.** Download its public pages into `research/` (ignored by git,
+   never committed): `wget --mirror --convert-links --adjust-extension --page-requisites
+--no-parent --wait=1 --random-wait -e robots=on <url>`, or fetch the pages one by one.
+   Few requests, robots.txt followed, nothing behind a login.
+2. **Write `research/notes.md`**: what the business does, its services and prices, opening
+   hours, contact details, address, tone of voice, the pages it has, and what doesn't work on
+   the site today (mobile, speed, booking, outdated text). This is what a pitch is built on.
+3. **Write the content file**, `content/site.json` ([docs/content-file.md](content-file.md)):
+   their real texts, fitted to the site's sections, in the site's language. Improve structure
+   and wording, but invent nothing (rule 9): no services, prices, quotes or numbers that the
+   current site doesn't state. Images they own go to `content/media/` with alt text.
+4. **Leave out personal data you don't need.** Staff names and photos only where the current
+   site shows them publicly, and for a prospect, preferably not at all.
+5. **Design it** (the design guide), then `npm run dev` and `npx himlio-site import`.
+6. **Show it**: `npx himlio-site video` records desktop and mobile into `video/` (ignored by
+   git); `npm run screenshots` for stills.
+
+A prospect's repo holds another business's content without an agreement: keep it private and
+take nothing from it outside the repo. If they say no, the repo is archived or deleted.
+
 ## Picking up starter changes
 
 New sections and fixes to starter components reach a site only when it copies them: the site
@@ -164,4 +189,6 @@ npm run dev            # the site's port, admin at /_emdash/admin
 npm run verify         # format, type check, build (what CI runs)
 npm run fixtures       # sample content and the block gallery (-- --empty for the empty state)
 npm run screenshots    # screenshots of the local dev server into screenshots/
+npx himlio-site import # content/site.json into the local dev server (docs/content-file.md)
+npx himlio-site video  # a screen recording, desktop and mobile, into video/
 ```

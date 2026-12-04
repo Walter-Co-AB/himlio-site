@@ -13,78 +13,17 @@
 //   ... -- --url http://localhost:4644   another server (default: this repo's dev port)
 //
 // The text is labelled as sample text. Never run this against a deployed site.
-import { execFileSync } from 'node:child_process';
 import { deflateSync } from 'node:zlib';
-import { devPort, readHimlio } from '../dist/config.js';
+import { readHimlio } from '../dist/config.js';
 import { privacyPage } from '../dist/site/privacy.js';
+import { localBase, localSite } from './local-site.mjs';
 import { samples } from './samples.mjs';
 
 const args = process.argv.slice(3);
 const empty = args.includes('--empty');
-const urlArg = args[args.indexOf('--url') + 1];
 const himlio = readHimlio(process.cwd());
-const base = (args.includes('--url') ? urlArg : `http://localhost:${devPort(himlio.slug)}`).replace(
-  /\/$/,
-  ''
-);
-
-// Only write to this repo's own dev server (AGENTS.md, "Working alongside other agents").
-function assertOwnServer() {
-  const { hostname, port } = new URL(base);
-  if (!['localhost', '127.0.0.1'].includes(hostname))
-    throw new Error(`not a local server: ${base}`);
-  let cwd = '';
-  try {
-    const pid = execFileSync('lsof', ['-nP', '-t', `-iTCP:${port}`, '-sTCP:LISTEN'], {
-      encoding: 'utf8',
-    })
-      .trim()
-      .split('\n')[0];
-    cwd = execFileSync('lsof', ['-a', '-p', pid, '-d', 'cwd', '-Fn'], { encoding: 'utf8' })
-      .split('\n')
-      .find((l) => l.startsWith('n'))
-      ?.slice(1);
-  } catch {
-    throw new Error(`no server listening on port ${port}; start it with npx himlio-site dev`);
-  }
-  if (cwd !== process.cwd()) throw new Error(`port ${port} belongs to ${cwd}, not this repo`);
-}
-
-const jar = new Map(); // cookie name -> value
-async function api(method, path, body) {
-  const res = await fetch(base + path, {
-    method,
-    headers: {
-      'Content-Type': 'application/json',
-      Origin: base,
-      'X-EmDash-Request': '1',
-      ...(jar.size ? { Cookie: [...jar].map(([k, v]) => `${k}=${v}`).join('; ') } : {}),
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  for (const header of res.headers.getSetCookie()) {
-    const [pair] = header.split(';');
-    const eq = pair.indexOf('=');
-    const name = pair.slice(0, eq).trim();
-    const value = pair.slice(eq + 1).trim();
-    if (value && !/max-age=0|expires=thu, 01 jan 1970/i.test(header)) jar.set(name, value);
-    else jar.delete(name);
-  }
-  const text = await res.text();
-  let json;
-  try {
-    json = JSON.parse(text);
-  } catch {
-    json = { raw: text };
-  }
-  return { status: res.status, json };
-}
-
-const ok = (r, what) => {
-  if (r.status >= 400)
-    throw new Error(`${what}: ${r.status} ${JSON.stringify(r.json).slice(0, 300)}`);
-  return r.json;
-};
+const site = localSite(localBase(args, himlio));
+const { api, ok } = site;
 
 const block = (text, style = 'normal') => ({
   _type: 'block',
@@ -265,39 +204,14 @@ function samplePng(width, height) {
 
 async function sampleImage() {
   const [width, height] = [1600, 1000];
-  const form = new FormData();
-  form.append(
-    'file',
-    new Blob([samplePng(width, height)], { type: 'image/png' }),
-    'sample-image.png'
-  );
-  form.append('alt', 'Sample image');
-  form.append('width', String(width));
-  form.append('height', String(height));
-  form.append('deduplicate', 'true');
-  const res = await fetch(base + '/_emdash/api/media', {
-    method: 'POST',
-    headers: {
-      Origin: base,
-      'X-EmDash-Request': '1',
-      Cookie: [...jar].map(([k, v]) => `${k}=${v}`).join('; '),
-    },
-    body: form,
-  });
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok)
-    throw new Error(`upload the sample image: ${res.status} ${JSON.stringify(json).slice(0, 300)}`);
-  const item = json.data.item;
-  return {
-    provider: 'local',
-    id: item.id,
-    src: item.url,
-    filename: item.filename,
-    mimeType: item.mimeType,
-    width: item.width ?? width,
-    height: item.height ?? height,
+  return site.uploadImage({
+    data: samplePng(width, height),
+    filename: 'sample-image.png',
+    mimeType: 'image/png',
+    width,
+    height,
     alt: 'Sample image',
-  };
+  });
 }
 
 // The gallery's sample content is in the site's language, with its long words (cli/samples.mjs).
@@ -438,29 +352,8 @@ async function galleryPages(allowed, maxBlocks) {
   return pages;
 }
 
-async function upsertPage(slug, page, collection = 'pages') {
-  const at = `/_emdash/api/content/${collection}`;
-  const existing = await api('GET', `${at}/${slug}`);
-  if (existing.status === 200) {
-    const rev = existing.json.data._rev;
-    ok(await api('PUT', `${at}/${slug}`, { _rev: rev, data: page }), `update ${slug}`);
-  } else {
-    ok(await api('POST', at, { slug, data: page }), `create ${slug}`);
-  }
-  const after = ok(await api('GET', `${at}/${slug}`), `read ${slug}`).data.item;
-  if (after.status !== 'published' || after.draftRevisionId)
-    ok(await api('POST', `${at}/${slug}/publish`, {}), `publish ${slug}`);
-}
-
-// Unpublish rather than delete: a trashed page keeps its slug, so the next sample run couldn't
-// create it again.
-async function removePage(slug, collection = 'pages') {
-  const at = `/_emdash/api/content/${collection}`;
-  const existing = await api('GET', `${at}/${slug}`);
-  if (existing.status === 200 && existing.json.data.item.status === 'published')
-    ok(await api('POST', `${at}/${slug}/unpublish`, {}), `unpublish ${slug}`);
-  return existing.status === 200;
-}
+const upsertPage = (slug, page, collection = 'pages') => site.upsertEntry(collection, slug, page);
+const removePage = (slug, collection = 'pages') => site.unpublishEntry(collection, slug);
 
 // Sample posts, on sites with a News collection (`posts`, as in the starter): three, so lists
 // and the post page have something to show. Slugs are internal-looking on purpose.
@@ -488,26 +381,9 @@ async function samplePosts() {
     );
 }
 
-const COMPANY_ENTRY = 'company-details'; // renamed from foretagsuppgifter by 0003
+const setCompany = (data) => site.setCompany(data);
 
-async function setCompany(data) {
-  const entry = await api('GET', `/_emdash/api/content/company/${COMPANY_ENTRY}`);
-  if (entry.status !== 200) {
-    console.warn('company entry not found (content-model migration not applied yet?); skipped');
-    return;
-  }
-  ok(
-    await api('PUT', `/_emdash/api/content/company/${COMPANY_ENTRY}`, {
-      _rev: entry.json.data._rev,
-      data,
-    }),
-    'update company'
-  );
-}
-
-assertOwnServer();
-await fetch(base + '/'); // first request applies content-model migrations
-ok(await api('POST', '/_emdash/api/setup/dev-bypass'), 'dev bypass');
+await site.connect();
 
 if (empty) {
   ok(await api('POST', '/_emdash/api/settings', { tagline: '', social: {} }), 'settings');
@@ -522,7 +398,7 @@ if (empty) {
     await removePage(slug);
   for (let i = 1; await removePage(i > 1 ? `block-gallery-${i}` : 'block-gallery'); i++);
   if (await hasPosts()) for (const slug of POST_SLUGS) await removePage(slug, 'posts');
-  console.log(`fixtures: empty state on ${base}`);
+  console.log(`fixtures: empty state on ${site.base}`);
 } else {
   ok(
     await api('POST', '/_emdash/api/settings', {
@@ -541,5 +417,5 @@ if (empty) {
   // Unpublish gallery pages a bigger content model left behind.
   for (let i = gallery.length + 1; await removePage(`block-gallery-${i}`); i++);
   if (gallery.length) console.log(`fixtures: block gallery on /${gallery.join(', /')}`);
-  console.log(`fixtures: sample content on ${base}`);
+  console.log(`fixtures: sample content on ${site.base}`);
 }

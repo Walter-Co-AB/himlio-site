@@ -5,7 +5,9 @@
 //   himlio-site build                     `astro build`, then the himlio-build artifact
 //   himlio-site artifact                  only the artifact (after `astro build`)
 //   himlio-site fixtures [--empty]        sample content on the local dev server
+//   himlio-site import [content/site.json]  the site's content from a file, on the local dev server
 //   himlio-site screenshots [--out dir] [/path ...]
+//   himlio-site video [--out dir] [/path ...]  a screen recording, desktop and mobile
 //   himlio-site install-browsers          Chromium for screenshots (the Playwright this package uses)
 //   himlio-site port                      print this site's dev port
 import { execFileSync } from 'node:child_process';
@@ -61,8 +63,14 @@ try {
     case 'fixtures':
       await import('./fixtures.mjs');
       break;
+    case 'import':
+      await import('./import.mjs');
+      break;
     case 'screenshots':
       await import('./screenshots.mjs');
+      break;
+    case 'video':
+      await import('./video.mjs');
       break;
     case 'install-browsers':
       run(binOf(createRequire(import.meta.url), 'playwright'), [
@@ -77,7 +85,7 @@ try {
     }
     default:
       console.error(
-        'usage: himlio-site dev | build | artifact | fixtures [--empty] | screenshots | install-browsers | port'
+        'usage: himlio-site dev | build | artifact | fixtures [--empty] | import [file] | screenshots | video | install-browsers | port'
       );
       process.exit(command ? 1 : 0);
   }

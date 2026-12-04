@@ -9,6 +9,25 @@ up; they never reach a site by themselves.
 Format, which tools parse (the platform's upgrade pull requests): one `## X.Y.Z` heading per
 version, newest first, each with a `### Sites` subsection.
 
+## 1.21.0
+
+- `himlio-site import [content/site.json]`: a site's content from a file in its repo into the
+  local dev server: settings, company details, news, pages built from sections, the site's own
+  collections, menus, and images from `content/media/`. Rich text is written as plain text
+  (paragraphs, `##` headings, lists, bold, links). Checked against the site's content model
+  before anything is written, with the path of any mistake. Format: `docs/content-file.md`.
+- `himlio-site video [/path ...]`: a screen recording of the local site, desktop and mobile,
+  each page scrolled at a reading pace, into `video/`.
+- Site rules: "Starting from an existing website", how to study a business's current site and
+  build theirs from it (a prospect, or a customer moving to Himlio).
+- `himlio-site fixtures` shares its EmDash client with `import` (`cli/local-site.mjs`); it
+  works as before.
+
+### Sites
+
+- **Optional** (starter change): add `video/` and `research/` to `.gitignore`, so recordings
+  and downloaded copies of a current site are never committed.
+
 ## 1.20.0
 
 - News has a listing before anyone makes one: in the starter, `/news` (`/nyheter`) shows every
