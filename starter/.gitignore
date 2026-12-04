@@ -17,5 +17,7 @@ data.db-*
 .vscode/
 .claude/settings.local.json
 screenshots/
+video/
+research/
 dev-server.log
 .himlio/
