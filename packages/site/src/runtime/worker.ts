@@ -88,10 +88,28 @@ function himlio(request: Request, env: Env, ctx: ExecutionContext): Response {
 export default {
   ...handler,
   async fetch(request, env, ctx) {
-    return withHsts(request, await route(request, env, ctx));
+    return withHsts(request, cacheImageVariants(request, await route(request, env, ctx)));
   },
   scheduled,
 } satisfies ExportedHandler<Env>;
+
+/**
+ * Resized images (`/_image`, himlio({ images })) stay in the Workers Cache for a day. EmDash
+ * 1.5 sends them with `max-age=0`, which would resize the photo again on every view; a new
+ * upload has a new URL, so a day is safe. Browsers keep revalidating as EmDash asks.
+ */
+function cacheImageVariants(request: Request, response: Response): Response {
+  if (new URL(request.url).pathname !== '/_image' || response.status !== 200) return response;
+  if (!response.headers.get('Content-Type')?.startsWith('image/')) return response;
+  if (response.headers.has('Cloudflare-CDN-Cache-Control')) return response;
+  const headers = new Headers(response.headers);
+  headers.set('Cloudflare-CDN-Cache-Control', 'public, max-age=86400');
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
 
 /** Platform rules in front of EmDash's handler. */
 type IncomingRequest = Request<unknown, IncomingRequestCfProperties>;

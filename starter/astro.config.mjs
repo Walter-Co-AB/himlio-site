@@ -13,6 +13,26 @@ export default defineHimlioConfig({
 		// toolbar colour (Himlio). Replace the placeholder icon with the customer's: square, at
 		// least 512×512 or an SVG.
 		app: { icon: "src/assets/app-icon.svg", themeColor: "#ffffff" },
+		// Public pages in Cloudflare's Workers Cache, purged by EmDash when content changes, and
+		// photos resized for their place (Himlio; README "Page caching and images").
+		cache: true,
+		images: true,
+	},
+	// What is cached and for how long. The tags must name every collection the pages show, the
+	// layout and sections included (`company`: the contact details in the footer; `posts`: News
+	// sections), so publishing purges them. Add a rule for each new public route.
+	routeRules: {
+		"/": { maxAge: 3600, swr: 86400, tags: ["pages", "posts", "company"] },
+		"/[slug]": {
+			maxAge: 3600,
+			swr: 86400,
+			tags: ["pages", "posts", "company"],
+		},
+		"/[section]/[slug]": {
+			maxAge: 3600,
+			swr: 86400,
+			tags: ["posts", "company"],
+		},
 	},
 	vite: {
 		css: {

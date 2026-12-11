@@ -9,6 +9,31 @@ up; they never reach a site by themselves.
 Format, which tools parse (the platform's upgrade pull requests): one `## X.Y.Z` heading per
 version, newest first, each with a `### Sites` subsection.
 
+## 2.3.0
+
+- **Image resizing works**: in 2.2.0, `images: true` resized nothing, because EmDash only
+  optimises absolute media URLs on a host in Astro's `image.domains`. The platform now allows the
+  site's own host (`url` in `himlio.json`) and `localhost`. Resized images (`/_image`) stay in
+  the Workers Cache for a day instead of being resized on every view.
+- **`himlio-site old-urls <old site>`**: before a new site replaces an old one, reads the old
+  site's sitemap, tries every URL on the local dev server, and prints a `redirects` block for
+  `astro.config.mjs` (with a guessed target to check) for the ones that would be 404. Site
+  rules: step 7 of "Starting from an existing website".
+- **`/llms.txt`** on every site: a Markdown summary for AI assistants (title, tagline, Company
+  details, pages, latest news), from the admin.
+- Starter: page caching and image resizing on, with `routeRules` for its three page routes,
+  tagged with every collection the pages show.
+
+### Sites
+
+- **Optional**: turn on page caching and image resizing like the starter: `cache: true` and
+  `images: true` in `himlio`, and `routeRules` for each public page route, with `tags` naming
+  every collection the route's pages show, the layout and sections included (README, "Page
+  caching and images").
+- **Optional**: a site that replaced an old website and kept its domain: run
+  `npx himlio-site old-urls <the old site>` against the local site, and add the `redirects` it
+  suggests (checked) to `astro.config.mjs`.
+
 ## 2.2.0
 
 - **Page caching**, opt-in: `himlio: { cache: true }` and the site's `routeRules` put

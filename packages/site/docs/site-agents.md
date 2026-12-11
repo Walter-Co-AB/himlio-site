@@ -144,6 +144,11 @@ customer moving to Himlio), its content comes from there. Work in this order:
 5. **Design it** (the design guide), then `npm run dev` and `npx himlio-site import`.
 6. **Show it**: `npx himlio-site video` records desktop and mobile into `video/` (ignored by
    git); `npm run screenshots` for stills.
+7. **Keep the old URLs working** before the new site replaces the old one on the same domain:
+   `npx himlio-site old-urls <old site>` reads its sitemap, tries every old URL on the local
+   site and prints a `redirects` block for the ones that would be 404. Check each target (it is
+   a guess) and put it in `astro.config.mjs` (`redirects`, Astro's own: permanent 301s,
+   versioned with the site). Run it again until nothing is 404.
 
 A prospect's repo holds another business's content without an agreement: keep it private and
 take nothing from it outside the repo. If they say no, the repo is archived or deleted.

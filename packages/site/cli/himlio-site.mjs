@@ -8,6 +8,7 @@
 //   himlio-site import [content/site.json]  the site's content from a file, on the local dev server
 //   himlio-site screenshots [--out dir] [/path ...]
 //   himlio-site video [--out dir] [/path ...]  a screen recording, desktop and mobile
+//   himlio-site old-urls <old site>       which of an old website's URLs would be 404 here
 //   himlio-site install-browsers          Chromium for screenshots (the Playwright this package uses)
 //   himlio-site port                      print this site's dev port
 import { execFileSync } from 'node:child_process';
@@ -68,6 +69,9 @@ try {
       break;
     case 'screenshots':
       await import('./screenshots.mjs');
+      break;
+    case 'old-urls':
+      await import('./old-urls.mjs');
       break;
     case 'video':
       await import('./video.mjs');
