@@ -168,6 +168,11 @@ The platform's site plugin (`himlio-site`) adds these to every site, with no cod
   the site's language ("Fyll i det här fältet.", "Ange en giltig e-postadress."), and on a site
   that isn't English also the Forms plugin's own English texts (sending, errors, steps, the
   server's field errors).
+- **llms.txt** at `/llms.txt`: a short Markdown summary for AI assistants that answer questions
+  about the business (llmstxt.org): the site title and tagline, the Company details, the
+  published pages and the latest news, in the site's language. Built from the admin; cached for
+  an hour.
+- **HSTS**: `Strict-Transport-Security: max-age=31536000` on every HTTPS response, per hostname.
 - **Home-screen icon** (the web app manifest), with `himlio: { app: { icon, themeColor,
 backgroundColor? } }` in `defineHimlioConfig()`: one square image in the repo (at least
   512×512, or an SVG) becomes the manifest's icons (192, 512, maskable), the Apple touch icon
@@ -234,7 +239,9 @@ comes too late to add tags. Never use a rule like `/[...path]`: it would also ma
 **Image resizing** (`himlio: { images: true }`): EmDash's `<Image>` and images in rich text are
 resized and re-encoded (WebP/AVIF) by Cloudflare's Images binding, from the original in R2, at
 the sizes `sizes` and the layout ask for. Without the binding at runtime the original is served,
-so nothing breaks. Cloudflare bills unique transformations per month (5,000 included per
+so nothing breaks. The platform allows the site's own host (`url` in `himlio.json`) and
+`localhost` in `image.domains`, since EmDash only resizes absolute media URLs on an allowed host.
+Resized images stay in the Workers Cache for a day (a new upload has a new URL). Cloudflare bills unique transformations per month (5,000 included per
 account, then $0.50 per 1,000).
 
 Both need the platform's release at `himlio-infrastructure` adddf05 or later, which accepts
@@ -250,6 +257,7 @@ Both need the platform's release at `himlio-infrastructure` adddf05 or later, wh
 | `himlio-site screenshots [--out dir] [/path ...]`  | Full-page screenshots in light, dark and mobile. Scrolls through each page first, so scroll effects show.                                                                                                                                                             |
 | `himlio-site import [file]`                        | The site's content from a file (`content/site.json`: pages, news, company details, settings, menus, images) into the local dev server, checked against the content model ([docs/content-file.md](docs/content-file.md)). Refuses servers that aren't this checkout's. |
 | `himlio-site video [--out dir] [/path ...]`        | A screen recording of the local dev server, desktop and mobile (`video/desktop.webm`, `video/mobile.webm`): each page scrolled at a reading pace. Without paths, the home page and the pages its header links to.                                                     |
+| `himlio-site old-urls <old site>`                  | Every URL of an old website (its sitemap, or a file of URLs) tried on the local dev server; for the ones that would be 404, a `redirects` block for `astro.config.mjs` with a guessed target to check. For moving a site to Himlio without breaking links.            |
 | `himlio-site install-browsers`, `himlio-site port` | For CI.                                                                                                                                                                                                                                                               |
 
 CI: a site's `.github/workflows/ci.yml` calls the reusable workflow

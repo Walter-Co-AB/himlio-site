@@ -187,7 +187,14 @@ function himlio(options: HimlioOptions) {
     }),
     runtime,
   ];
-  return { adapter, integrations, settings, vitePlugin };
+  return { adapter, integrations, settings, vitePlugin, siteUrl: facts.url };
+}
+
+/** Hosts Astro may optimise images from: the site's own, and localhost. */
+function imageDomains(siteUrl: string | null): string[] {
+  const hosts = new Set(['localhost']);
+  if (siteUrl) hosts.add(new URL(siteUrl).hostname);
+  return [...hosts];
 }
 
 export type HimlioConfig = AstroUserConfig & {
@@ -207,7 +214,14 @@ export function defineHimlioConfig(config: HimlioConfig = {}): AstroUserConfig {
     ...rest,
     ...platform.settings,
     adapter: platform.adapter,
-    image: { layout: 'constrained', responsiveStyles: true, ...image },
+    image: {
+      layout: 'constrained',
+      responsiveStyles: true,
+      // EmDash only resizes media whose absolute URL is on an allowed host: the site's own
+      // (media URLs are made absolute with its public address), and localhost for previews.
+      ...(options.images ? { domains: imageDomains(platform.siteUrl) } : {}),
+      ...image,
+    },
     vite: {
       ...vite,
       plugins: [platform.vitePlugin, ...(vite.plugins ?? [])],
