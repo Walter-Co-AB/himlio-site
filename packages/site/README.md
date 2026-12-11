@@ -168,6 +168,14 @@ The platform's site plugin (`himlio-site`) adds these to every site, with no cod
   the site's language ("Fyll i det här fältet.", "Ange en giltig e-postadress."), and on a site
   that isn't English also the Forms plugin's own English texts (sending, errors, steps, the
   server's field errors).
+- **Home-screen icon** (the web app manifest), with `himlio: { app: { icon, themeColor,
+backgroundColor? } }` in `defineHimlioConfig()`: one square image in the repo (at least
+  512×512, or an SVG) becomes the manifest's icons (192, 512, maskable), the Apple touch icon
+  (on `backgroundColor`, white by default) and `/manifest.webmanifest` with the business name, and
+  every page gets the links and `theme-color`. Added to a phone's home screen, the site shows its
+  icon and name; Android's toolbar takes the colour. Made at build time (and by the dev server);
+  a file of the site's own at those paths is an error. No service worker: nothing is cached
+  offline, so visitors never see stale pages.
 - **News.** The `posts` collection (title, excerpt, image, text), with URLs in the site's
   language: `newsPath()`, `postPath(slug)` (`/news/<slug>`, `/nyheter/<slug>`) and the RSS feed
   at `feedPath()`, which the platform serves. The site shows posts in its own design: a News

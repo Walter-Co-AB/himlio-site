@@ -13,6 +13,8 @@ declare module 'virtual:himlio/config' {
   }[];
   /** The ids of the extensions' EmDash plugins. */
   export const extensionPluginIds: string[];
+  /** The web app manifest's theme colour, when the site has the app option. */
+  export const app: { themeColor: string } | null;
   /** The extensions' guidance for AI connectors. */
   export const extensionInstructions: string[];
 }

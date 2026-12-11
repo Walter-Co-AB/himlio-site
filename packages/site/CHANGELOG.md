@@ -9,6 +9,36 @@ up; they never reach a site by themselves.
 Format, which tools parse (the platform's upgrade pull requests): one `## X.Y.Z` heading per
 version, newest first, each with a `### Sites` subsection.
 
+## 2.1.0
+
+- **Home-screen icon**: `himlio: { app: { icon, themeColor, backgroundColor? } }` in
+  `defineHimlioConfig()`. From one square image in the site's repo (at least 512×512, or an
+  SVG), the build makes the web app manifest (`/manifest.webmanifest`, with the business name
+  and the site's language), icons at 192 and 512 px plus a maskable one, and the Apple touch
+  icon; every page gets the links and `<meta name="theme-color">`. A visitor who adds the site to
+  their phone's home screen gets the icon and name, and Android's toolbar takes the colour. No
+  service worker, so nothing is cached and pages are never stale. The dev server serves the same
+  files. New dependency: `sharp` (already installed with Astro).
+- Starter: `app` is set, with a placeholder icon (`src/assets/app-icon.svg`) and a white theme
+  colour.
+- Correction to 2.0.0's notes: a site that removes the Booking section can't remove the
+  `marketing_booking` type from `emdash-env.d.ts`. EmDash writes that file from the database,
+  where the block type stays once its migration has run, and `astro check` then wants a
+  component for it. Map it to an empty one instead (see Sites).
+
+### Sites
+
+- **Required** for a site that removed the Booking section in 2.0.0 and whose content model has
+  `marketing_booking` (its migration ran): keep the `marketing_booking` type in
+  `emdash-env.d.ts` as EmDash generates it (restore it if it was deleted), add an empty
+  component `src/components/blocks/Nothing.astro` (a frontmatter fence and nothing else), and map
+  `marketing_booking: Nothing` in `MarketingBlocks.astro`. Then `astro check` passes, and an
+  old Booking section renders nothing.
+- **Optional**: add the home-screen icon. Put the customer's square icon (at least 512×512 PNG,
+  or an SVG) in `src/assets/`, and in `astro.config.mjs` add `app` to `himlio`, with `icon` (its
+  path, e.g. `src/assets/app-icon.png`) and `themeColor` (the header's colour). Remove any
+  `public/manifest.webmanifest` or `public/apple-touch-icon.png` the site has.
+
 ## 2.0.0
 
 `@himlio/site` is now only what every site needs. Booking is its own package, and the privacy

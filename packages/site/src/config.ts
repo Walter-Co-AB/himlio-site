@@ -12,6 +12,7 @@ import {
 import { validateSeed, type PluginDescriptor } from 'emdash';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { AppOptions } from './app.js';
 import { localizeSeed } from './model-locale.js';
 
 /** The platform facts in himlio.json (written by Terraform). */
@@ -71,6 +72,11 @@ export interface ExtensionRuntime {
 }
 
 export interface HimlioOptions {
+  /**
+   * The web app manifest and home-screen icons, from one square image: `{ icon, themeColor,
+   * backgroundColor? }` (AppOptions in ./app.ts). No service worker.
+   */
+  app?: AppOptions;
   /** Feature packages the site uses, such as `@himlio/booking` (HimlioExtension). */
   extensions?: HimlioExtension[];
   /**

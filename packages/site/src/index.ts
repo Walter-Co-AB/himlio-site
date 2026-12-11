@@ -17,6 +17,7 @@ import { d1, r2 } from '@emdash-cms/cloudflare';
 import { cloudflareEmail } from '@emdash-cms/cloudflare/plugins';
 import type { AstroIntegration, AstroUserConfig } from 'astro';
 import emdash from 'emdash/astro';
+import { existsSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
   devPort,
@@ -29,6 +30,7 @@ import {
   type HimlioFacts,
   type HimlioOptions,
 } from './config.js';
+import { APP_PATHS, appFiles, readAppOptions, type AppFile } from './app.js';
 import { formsPlugin } from './forms-plugin.js';
 import { sitePlugin } from './site-plugin.js';
 
@@ -43,7 +45,8 @@ function virtualModule(
   root: string,
   facts: HimlioFacts,
   options: HimlioOptions,
-  extensions: HimlioExtension[]
+  extensions: HimlioExtension[],
+  app: { themeColor: string } | null
 ): string {
   const crons = Object.entries(options.crons ?? {});
   const minute = extensions.filter((e) => e.everyMinute);
@@ -54,6 +57,7 @@ function virtualModule(
     `export const extensionPluginIds = ${JSON.stringify(extensions.flatMap((e) => (e.plugins ?? []).map((p) => p.id)))};`,
     `export const extensionInstructions = ${JSON.stringify(extensions.flatMap((e) => (e.instructions ? [e.instructions] : [])))};`,
     `export const facts = ${JSON.stringify(facts)};`,
+    `export const app = ${JSON.stringify(app)};`,
     `export const modelMigrations = ${JSON.stringify(readModelMigrations(root, options))};`,
     `export const siteCrons = {${crons.map(([expr], i) => `${JSON.stringify(expr)}: cron${i}`).join(', ')}};`,
   ].join('\n');
@@ -63,6 +67,10 @@ function himlio(options: HimlioOptions) {
   const root = process.cwd();
   const facts = readHimlio(root);
   const extensions = readExtensions(options);
+  const app = readAppOptions(root, options.app);
+  // The app files, made once per process (the build, or the dev server on first request).
+  let files: Promise<AppFile[]> | undefined;
+  const appFilesOnce = () => (files ??= appFiles(root, app!, facts.name, facts.locale));
   const configPath = writeGenerated(root, options);
 
   // The site's public URL from himlio.json: passkeys, OAuth, MCP and links in emails use it.
@@ -93,7 +101,15 @@ function himlio(options: HimlioOptions) {
     name: '@himlio/site:virtual-config',
     resolveId: (id: string) => (id === VIRTUAL_ID ? RESOLVED_VIRTUAL_ID : undefined),
     load: (id: string) =>
-      id === RESOLVED_VIRTUAL_ID ? virtualModule(root, facts, options, extensions) : undefined,
+      id === RESOLVED_VIRTUAL_ID
+        ? virtualModule(
+            root,
+            facts,
+            options,
+            extensions,
+            app ? { themeColor: app.themeColor } : null
+          )
+        : undefined,
   };
 
   // Registered after EmDash, so its middleware runs after EmDash's (both "pre").
@@ -105,6 +121,33 @@ function himlio(options: HimlioOptions) {
         // Extensions' middleware, after the platform's (HimlioExtension.middleware).
         for (const { middleware } of extensions)
           if (middleware) addMiddleware({ entrypoint: middleware, order: 'pre' });
+      },
+      // The app option's manifest and icons (./app.ts): served by the dev server, written into
+      // the build's static files. A file of the site's own at the same path is an error.
+      'astro:server:setup': ({ server }) => {
+        if (!app) return;
+        server.middlewares.use((req, res, next) => {
+          const path = req.url?.split('?')[0];
+          if (!path || !(APP_PATHS as readonly string[]).includes(path)) return next();
+          appFilesOnce()
+            .then((all) => {
+              const file = all.find((f) => f.path === path)!;
+              res.setHeader('Content-Type', file.type);
+              res.end(file.body);
+            })
+            .catch(next);
+        });
+      },
+      'astro:build:done': async ({ dir }) => {
+        if (!app) return;
+        for (const file of await appFilesOnce()) {
+          const target = new URL(`.${file.path}`, dir);
+          if (existsSync(target))
+            throw new Error(
+              `[himlio] app: ${file.path} is the site's own (public/); remove it or the app option`
+            );
+          writeFileSync(target, file.body);
+        }
       },
     },
   };
