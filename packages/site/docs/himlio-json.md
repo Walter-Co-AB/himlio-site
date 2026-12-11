@@ -27,7 +27,7 @@ nobody edits it by hand. The starter has a placeholder for local development.
 | `email.from`                 | The platform's sender. With it, the build adds EmDash's email provider (the `EMAIL` binding).                                                  | No email; invites give a link to share |
 | `email.reply_to`             | Where replies to the site's emails go.                                                                                                         | No Reply-To                            |
 | `forms.notify`               | Default recipients of form notifications, for forms without their own.                                                                         | No default recipients                  |
-| `turnstile.site_key`         | Cloudflare Turnstile's public key. The site uses Turnstile (booking) only when the Worker also has the secret `TURNSTILE_SECRET`.              | No Turnstile                           |
+| `turnstile.site_key`         | Cloudflare Turnstile's public key. Booking (`@himlio/booking`) uses Turnstile only when the Worker also has the secret `TURNSTILE_SECRET`.     | No Turnstile                           |
 | `analytics.cloudflare_token` | Cloudflare Web Analytics' beacon token: the cookieless statistics on every public page.                                                        | No statistics                          |
 
 Rules for changing the contract:

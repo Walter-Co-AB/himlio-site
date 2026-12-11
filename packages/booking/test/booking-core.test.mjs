@@ -20,8 +20,8 @@ import {
   setSettings,
   slots,
   verifyLink,
-} from '../dist/booking/core.js';
-import { fromLocal, toLocal } from '../dist/booking/time.js';
+} from '../dist/core.js';
+import { fromLocal, toLocal } from '../dist/time.js';
 import { deps as makeDeps } from './booking-fakes.mjs';
 
 const M = 60_000;

@@ -5,7 +5,7 @@
 // Built with EmDash's admin kit (kumo) and inline layout, against the plugin's admin routes.
 
 import { Badge, Button, Checkbox, Input, Loader } from '@cloudflare/kumo';
-import { apiFetch } from 'emdash/plugin-utils';
+import { apiFetch } from '@himlio/site/emdash/plugin-utils';
 import * as React from 'react';
 import { addDays, fromLocal, toLocal, weekdayOf } from './time.js';
 

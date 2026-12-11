@@ -1,10 +1,12 @@
 name: Publish
 
-# Releases @himlio/site on merge: on every push to main, if packages/site/package.json has a
-# version that isn't on npm yet, it is built, tested, published with npm Trusted Publishing
-# (GitHub OIDC, provenance; no npm token is stored anywhere) and tagged v<version> on that commit.
-# A push that doesn't change the version does nothing. Nobody pushes tags by hand. The file name
-# must stay publish.yml: npm's trusted publisher is configured for it.
+# Releases the packages on merge: on every push to main, for each package (@himlio/site, then
+# @himlio/booking) whose package.json has a version that isn't on npm yet, it is built, tested,
+# published with npm Trusted Publishing (GitHub OIDC, provenance; no npm token is stored
+# anywhere) and tagged on that commit: v<version> for @himlio/site (sites' build.yml@v<version>),
+# booking-v<version> for @himlio/booking. A push that doesn't change a version does nothing.
+# Nobody pushes tags by hand. The file name must stay publish.yml: npm's trusted publisher is
+# configured for it, per package.
 on:
   push:
     branches: [main]
@@ -19,8 +21,21 @@ concurrency:
 
 jobs:
   publish:
+    name: Publish ${{ matrix.name }}
     runs-on: ubuntu-latest
     environment: npm
+    strategy:
+      # One at a time, @himlio/site first: feature packages need its new version.
+      max-parallel: 1
+      fail-fast: true
+      matrix:
+        include:
+          - name: '@himlio/site'
+            dir: packages/site
+            tag-prefix: v
+          - name: '@himlio/booking'
+            dir: packages/booking
+            tag-prefix: booking-v
     permissions:
       contents: write # the release tag
       id-token: write # npm Trusted Publishing
@@ -35,18 +50,21 @@ jobs:
           cache: npm
       - name: The version, and whether it is on npm already
         id: version
+        env:
+          NAME: ${{ matrix.name }}
+          DIR: ${{ matrix.dir }}
         run: |
-          version=$(node -p 'require("./packages/site/package.json").version')
+          version=$(node -p "require('./$DIR/package.json').version")
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          if npm view "@himlio/site@$version" version >/dev/null 2>&1; then
-            echo "@himlio/site@$version is already on npm; nothing to release"
+          if npm view "$NAME@$version" version >/dev/null 2>&1; then
+            echo "$NAME@$version is already on npm; nothing to release"
             echo "published=true" >> "$GITHUB_OUTPUT"
           fi
       - name: The tag, if it exists, is on this commit
         if: steps.version.outputs.published != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: v${{ steps.version.outputs.version }}
+          TAG: ${{ matrix.tag-prefix }}${{ steps.version.outputs.version }}
         run: |
           # On a missing tag gh prints the 404 body and fails: only a success is a tag.
           sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq .object.sha 2>/dev/null) || sha=""
@@ -54,9 +72,9 @@ jobs:
             echo "$TAG already exists at $sha, not at this commit ($GITHUB_SHA)"; exit 1
           fi
       - name: The starter's CI uses the same version of the build workflow
-        if: steps.version.outputs.published != 'true'
+        if: steps.version.outputs.published != 'true' && matrix.name == '@himlio/site'
         env:
-          TAG: v${{ steps.version.outputs.version }}
+          TAG: ${{ matrix.tag-prefix }}${{ steps.version.outputs.version }}
         run: |
           grep -q "build.yml@$TAG\$" starter/.github/workflows/ci.yml ||
             { echo "starter/.github/workflows/ci.yml must call build.yml@$TAG"; exit 1; }
@@ -71,22 +89,23 @@ jobs:
         run: npm test
       - if: steps.version.outputs.published != 'true'
         run: npm publish --provenance --access public
-        working-directory: packages/site
+        working-directory: ${{ matrix.dir }}
       - name: Tag the release
         # Also when the version was on npm already but its tag is missing (a re-run after the
         # tagging failed), if npm recorded this commit for it.
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: v${{ steps.version.outputs.version }}
+          TAG: ${{ matrix.tag-prefix }}${{ steps.version.outputs.version }}
           VERSION: ${{ steps.version.outputs.version }}
           PUBLISHED_BEFORE: ${{ steps.version.outputs.published }}
+          NAME: ${{ matrix.name }}
         run: |
           # On a missing tag gh prints the 404 body and fails: only a success is a tag.
           sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq .object.sha 2>/dev/null) || sha=""
           if [ "$sha" = "$GITHUB_SHA" ]; then echo "$TAG is already on this commit"; exit 0; fi
           if [ "$PUBLISHED_BEFORE" = "true" ]; then
             [ -z "$sha" ] || exit 0
-            head=$(npm view "@himlio/site@$VERSION" gitHead 2>/dev/null || true)
+            head=$(npm view "$NAME@$VERSION" gitHead 2>/dev/null || true)
             [ "$head" = "$GITHUB_SHA" ] || { echo "$VERSION was published from another commit"; exit 0; }
           fi
           gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA"

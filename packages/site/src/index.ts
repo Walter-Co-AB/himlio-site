@@ -20,27 +20,39 @@ import emdash from 'emdash/astro';
 import { resolve } from 'node:path';
 import {
   devPort,
+  readExtensions,
   readHimlio,
   readModelMigrations,
   writeGenerated,
+  type ExtensionRuntime,
+  type HimlioExtension,
   type HimlioFacts,
   type HimlioOptions,
 } from './config.js';
-import { bookingPlugin } from './booking-plugin.js';
 import { formsPlugin } from './forms-plugin.js';
 import { sitePlugin } from './site-plugin.js';
 
-export type { HimlioFacts, HimlioOptions };
+export type { ExtensionRuntime, HimlioExtension, HimlioFacts, HimlioOptions };
 export { devPort };
 
 const VIRTUAL_ID = 'virtual:himlio/config';
 const RESOLVED_VIRTUAL_ID = '\0' + VIRTUAL_ID;
 
 /** The module behind `virtual:himlio/config`, read by the runtime in the Worker. */
-function virtualModule(root: string, facts: HimlioFacts, options: HimlioOptions): string {
+function virtualModule(
+  root: string,
+  facts: HimlioFacts,
+  options: HimlioOptions,
+  extensions: HimlioExtension[]
+): string {
   const crons = Object.entries(options.crons ?? {});
+  const minute = extensions.filter((e) => e.everyMinute);
   return [
     ...crons.map(([, path], i) => `import cron${i} from ${JSON.stringify(resolve(root, path))};`),
+    ...minute.map((e, i) => `import minute${i} from ${JSON.stringify(e.everyMinute)};`),
+    `export const extensionMinute = [${minute.map((e, i) => `{ name: ${JSON.stringify(e.name)}, run: minute${i} }`).join(', ')}];`,
+    `export const extensionPluginIds = ${JSON.stringify(extensions.flatMap((e) => (e.plugins ?? []).map((p) => p.id)))};`,
+    `export const extensionInstructions = ${JSON.stringify(extensions.flatMap((e) => (e.instructions ? [e.instructions] : [])))};`,
     `export const facts = ${JSON.stringify(facts)};`,
     `export const modelMigrations = ${JSON.stringify(readModelMigrations(root, options))};`,
     `export const siteCrons = {${crons.map(([expr], i) => `${JSON.stringify(expr)}: cron${i}`).join(', ')}};`,
@@ -50,6 +62,7 @@ function virtualModule(root: string, facts: HimlioFacts, options: HimlioOptions)
 function himlio(options: HimlioOptions) {
   const root = process.cwd();
   const facts = readHimlio(root);
+  const extensions = readExtensions(options);
   const configPath = writeGenerated(root, options);
 
   // The site's public URL from himlio.json: passkeys, OAuth, MCP and links in emails use it.
@@ -80,7 +93,7 @@ function himlio(options: HimlioOptions) {
     name: '@himlio/site:virtual-config',
     resolveId: (id: string) => (id === VIRTUAL_ID ? RESOLVED_VIRTUAL_ID : undefined),
     load: (id: string) =>
-      id === RESOLVED_VIRTUAL_ID ? virtualModule(root, facts, options) : undefined,
+      id === RESOLVED_VIRTUAL_ID ? virtualModule(root, facts, options, extensions) : undefined,
   };
 
   // Registered after EmDash, so its middleware runs after EmDash's (both "pre").
@@ -89,6 +102,9 @@ function himlio(options: HimlioOptions) {
     hooks: {
       'astro:config:setup': ({ addMiddleware }) => {
         addMiddleware({ entrypoint: '@himlio/site/middleware', order: 'pre' });
+        // Extensions' middleware, after the platform's (HimlioExtension.middleware).
+        for (const { middleware } of extensions)
+          if (middleware) addMiddleware({ entrypoint: middleware, order: 'pre' });
       },
     },
   };
@@ -108,11 +124,11 @@ function himlio(options: HimlioOptions) {
       // Forms on every site: built in the admin, placed on a page as a Form block in
       // rich text. Honeypot spam protection unless a form chooses otherwise; notifications go
       // out through the email plugin above.
-      // Booking (Bokning): services and opening hours in the admin, a Booking block for pages.
+      // Then the extensions' plugins (e.g. booking), when the site lists any.
       plugins: [
         formsPlugin({ defaultSpamProtection: 'honeypot' }),
-        bookingPlugin(),
         sitePlugin(),
+        ...extensions.flatMap((e) => e.plugins ?? []),
         ...emailPlugins,
       ],
       admin: {

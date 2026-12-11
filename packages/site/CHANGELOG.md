@@ -9,6 +9,54 @@ up; they never reach a site by themselves.
 Format, which tools parse (the platform's upgrade pull requests): one `## X.Y.Z` heading per
 version, newest first, each with a `### Sites` subsection.
 
+## 2.0.0
+
+`@himlio/site` is now only what every site needs. Booking is its own package, and the privacy
+policy is the site's own page.
+
+- **Booking moved to `@himlio/booking`** (`packages/booking` in this repo, released on its own),
+  added by a site as an extension: `defineHimlioConfig({ himlio: { extensions: [booking()] } })`.
+  Same plugin id and data. Removed from this package: `@himlio/site/booking`,
+  `@himlio/site/booking/text` and the internal `/booking/*` exports, the `/_booking` page and
+  the booking maintenance (both come with the extension now), booking's MCP instructions, and
+  the dependencies `@cloudflare/kumo` and `ical.js`.
+- **Extensions** (`HimlioExtension`, `himlio.extensions`): the way a feature package adds to the
+  platform: EmDash plugins (their MCP tools kept on), a middleware after the platform's, a task
+  on the platform's minute, and instructions for AI connectors. See "Feature packages" in the
+  README. New public entry point `@himlio/site/emdash/plugin-utils`, for extensions' admin pages.
+- **The platform no longer generates a privacy policy.** Removed: the Privacy policy block
+  (`himlio-privacy`), `@himlio/site/site` (`<PrivacyPolicy />`), `privacyPolicyPath()`, and the
+  draft policy page new sites got. On existing sites, the content-model migration
+  `0006_privacy_policy_as_text` turns the block into ordinary rich text with the same words, on
+  the page and its revisions, so a published policy reads the same and the company edits it like
+  any other text. `docs/personal-data.md` lists what the platform does with personal data, with a
+  starting text in Swedish, for the site's own policy.
+- Starter: no Booking section (it is in `@himlio/booking`, `site/`, to copy in), and the footer
+  links to the policy page by its slug (`t.privacyPolicySlug` in `strings.ts`) once it is
+  published.
+
+### Sites
+
+- **Required** if the site imports `privacyPolicyPath` from `@himlio/site/runtime` (the
+  starter's `Base.astro` did): replace it with the site's own lookup, as the starter does now:
+  `const privacyPage = await getEmDashEntry("pages", t.privacyPolicySlug)` (from
+  `@himlio/site/emdash`), `Astro.cache.set(privacyPage.cacheHint)`, and the path
+  `/${t.privacyPolicySlug}` when `privacyPage.entry` is set. Add `privacyPolicySlug` to
+  `src/utils/strings.ts` (`"integritetspolicy"`, `"privacy-policy"`). The page itself is
+  unchanged: the migration makes its text ordinary.
+- **Required** if the site imports `@himlio/site/site` (`<PrivacyPolicy />`): remove it; the
+  policy is the site's own text.
+- **Required** if the site has the Booking section (`src/components/blocks/BookingSection.astro`
+  imports `@himlio/site/booking`) or otherwise uses booking: keep booking by adding
+  `@himlio/booking` (`npm install @himlio/booking`, then `extensions: [booking()]` in
+  `astro.config.mjs`) and importing `Booking` from `@himlio/booking/components` (and texts from
+  `@himlio/booking/text`); see its README. A site that doesn't take bookings removes the
+  section instead: `BookingSection.astro`, its line in `MarketingBlocks.astro` and
+  `blocks/index.ts`, and the `marketing_booking` type in `emdash-env.d.ts`. Keep its model
+  migration file (migrations are append-only); the block type stays in the content model,
+  unused.
+- **Optional**: write the privacy policy page from `docs/personal-data.md` if the site has none.
+
 ## 1.21.0
 
 - `himlio-site import [content/site.json]`: a site's content from a file in its repo into the

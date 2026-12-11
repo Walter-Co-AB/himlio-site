@@ -10,7 +10,7 @@
 // admin: they decide where the visitors' data goes, like Forms' recipients.
 
 import { z } from 'astro/zod';
-import { pluginResponse, PluginRouteError } from 'emdash';
+import { pluginResponse, PluginRouteError } from '@himlio/site/emdash';
 import {
   approve,
   book,

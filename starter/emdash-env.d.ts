@@ -189,20 +189,6 @@ export interface PageContentMarketingFormV1Block {
 
 export type PageContentMarketingFormBlock = PageContentMarketingFormV1Block;
 
-export interface PageContentMarketingBookingV1Block {
-  _type: "marketing_booking";
-  _version: 1;
-  _key: string;
-  "headline"?: string | null;
-  "eyebrow"?: string | null;
-  "intro"?: string | null;
-  "service"?: string | null;
-  "show_contact_details"?: boolean | null;
-  "anchor_id"?: string | null;
-}
-
-export type PageContentMarketingBookingBlock = PageContentMarketingBookingV1Block;
-
 export interface PageContentMarketingGalleryV1Block {
   _type: "marketing_gallery";
   _version: 1;
@@ -262,7 +248,7 @@ export interface PageContentMarketingPostsV1Block {
 
 export type PageContentMarketingPostsBlock = PageContentMarketingPostsV1Block;
 
-export type PageContentBlock = PageContentMarketingHeroBlock | PageContentMarketingFeaturesBlock | PageContentMarketingTestimonialsBlock | PageContentMarketingPricingBlock | PageContentMarketingFaqBlock | PageContentMarketingLogosBlock | PageContentMarketingSplitBlock | PageContentMarketingStatsBlock | PageContentMarketingCtaBlock | PageContentMarketingContactBlock | PageContentMarketingTextBlock | PageContentMarketingFormBlock | PageContentMarketingBookingBlock | PageContentMarketingGalleryBlock | PageContentMarketingTeamBlock | PageContentMarketingLocationBlock | PageContentMarketingPostsBlock;
+export type PageContentBlock = PageContentMarketingHeroBlock | PageContentMarketingFeaturesBlock | PageContentMarketingTestimonialsBlock | PageContentMarketingPricingBlock | PageContentMarketingFaqBlock | PageContentMarketingLogosBlock | PageContentMarketingSplitBlock | PageContentMarketingStatsBlock | PageContentMarketingCtaBlock | PageContentMarketingContactBlock | PageContentMarketingTextBlock | PageContentMarketingFormBlock | PageContentMarketingGalleryBlock | PageContentMarketingTeamBlock | PageContentMarketingLocationBlock | PageContentMarketingPostsBlock;
 
 export interface Page {
   id: string;

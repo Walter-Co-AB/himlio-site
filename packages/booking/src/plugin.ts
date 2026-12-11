@@ -1,9 +1,9 @@
-// The booking plugin as EmDash loads it (entrypoint of the descriptor in ../booking-plugin.ts):
+// The booking plugin as EmDash loads it (entrypoint of the descriptor in ./descriptor.ts):
 // routes and MCP tools (routes.ts) over the operations in core.ts, with the platform's facts
 // (himlio.json), email and the plugin's own storage.
 
-import { definePlugin } from 'emdash';
-import { facts } from 'virtual:himlio/config';
+import { definePlugin } from '@himlio/site/emdash';
+import { himlio as facts } from '@himlio/site/runtime';
 import type { Deps } from './core.js';
 import { fetchCalendar, mailer } from './mailer.js';
 import { bookingMcpTools, bookingRoutes, type Ctx } from './routes.js';

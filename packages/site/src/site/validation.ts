@@ -1,4 +1,4 @@
-// Form validation messages in the site's language. Forms (the Forms plugin) and booking use the
+// Form validation messages in the site's language. Forms (the Forms plugin) and booking (@himlio/booking) use the
 // browser's own validation, whose messages follow the visitor's browser, not the site: an
 // English browser on a Swedish site says "Please fill out this field.". The site plugin adds
 // this script to every page: when a field is found invalid (the `invalid` event, which both

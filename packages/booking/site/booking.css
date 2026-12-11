@@ -1,0 +1,6 @@
+/* For the site's src/styles/forms.css. The booking form (@himlio/booking's <Booking />, in the Booking section): its contact fields use
+   the .ec-form classes above; the picked date and time take the brand colours. */
+.hb-booking {
+  --hb-booking-selected: var(--color-brand);
+  --hb-booking-on-selected: var(--color-on-brand);
+}

@@ -95,7 +95,7 @@ customer can enter (a `cover` hero without an image falls back to `standard`).
 **A new block type** is for content that is different: its own fields. Add it with `blockTypes`
 and `allowBlockTypes` in a migration, a component in `src/components/blocks/`, registered in
 `blocks/index.ts` and `MarketingBlocks.astro`, the seed and the types (see the starter's
-`0002_booking_section.json` and `BookingSection.astro`). Extension points are in the
+`0001_contact_form_section.json` and `ContactForm.astro`). Extension points are in the
 `@himlio/site` README.
 
 ## Astro, the Himlio way
@@ -146,7 +146,7 @@ select options, entry and form slugs, form names and field names. The site's lan
 - **Interface text** from `src/utils/strings.ts`: `localized({ en: {...}, sv: {...} })` from
   `@himlio/site/runtime` picks the site's language. Add a key to every language when you add
   one; the type check catches a missing one.
-- **Platform text** (the booking form and its emails, the link pages) follows `locale` by itself.
+- **Platform text** (validation messages; the booking form and its emails, with `@himlio/booking`) follows `locale` by itself.
 
 Text only editors see (an empty page's "Add sections in the editor") is English, like the
 admin. Select options are English slugs (`cover`); the label explains them to the editor.

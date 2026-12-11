@@ -1,6 +1,6 @@
 name: CI
 
-# The package's tests, and the starter built and screenshotted exactly as a site's CI does it,
+# The packages' tests, and the starter built and screenshotted exactly as a site's CI does it,
 # through the reusable build workflow, against the package in this commit.
 on:
   push:
@@ -36,6 +36,16 @@ jobs:
           node -e '
             const files = require("./pack.json")[0].files.map((f) => f.path);
             for (const want of ["dist/index.js", "dist/runtime/worker.js", "dist/emdash/index.js", "dist/emdash/ui.js", "dist/emdash/ui.d.ts", "cli/himlio-site.mjs", "migrations/0001_himlio_sessions.sql", "model-migrations/0001_company.json", "LICENSE"])
+              if (!files.includes(want)) { console.error("missing from the package: " + want); process.exit(1); }
+            if (files.some((f) => f.startsWith("src/") || f.startsWith("test/"))) { console.error("src/ or test/ in the package"); process.exit(1); }
+            console.log(files.length + " files");'
+      - name: The packed booking package has what sites need
+        working-directory: packages/booking
+        run: |
+          npm pack --dry-run --json > pack.json
+          node -e '
+            const files = require("./pack.json")[0].files.map((f) => f.path);
+            for (const want of ["dist/index.js", "dist/plugin.js", "dist/astro/ui.js", "dist/astro/Booking.astro", "dist/middleware.js", "dist/minute.js", "site/BookingSection.astro", "site/booking_section.json", "LICENSE"])
               if (!files.includes(want)) { console.error("missing from the package: " + want); process.exit(1); }
             if (files.some((f) => f.startsWith("src/") || f.startsWith("test/"))) { console.error("src/ or test/ in the package"); process.exit(1); }
             console.log(files.length + " files");'

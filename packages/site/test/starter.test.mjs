@@ -47,21 +47,11 @@ const PUBLIC_EXPORTS = [
   './emdash/ui',
   './emdash/page',
   './emdash/runtime',
+  './emdash/plugin-utils',
   './forms',
-  './booking',
-  './booking/text',
   './worker',
 ];
-const INTERNAL_EXPORTS = [
-  './middleware',
-  './session-driver',
-  './forms/plugin',
-  './booking/plugin',
-  './booking/astro',
-  './booking/client',
-  './booking/admin',
-  './site/plugin',
-];
+const INTERNAL_EXPORTS = ['./middleware', './session-driver', './forms/plugin', './site/plugin'];
 
 test('every export is public or internal, and the README says which', () => {
   const exports = Object.keys(JSON.parse(read('packages/site/package.json')).exports);

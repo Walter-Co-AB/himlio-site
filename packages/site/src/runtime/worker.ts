@@ -4,8 +4,8 @@ import handler, {
   EmDashRoomSite,
   PluginBridge,
 } from '@emdash-cms/cloudflare/worker';
-import { facts, siteCrons } from 'virtual:himlio/config';
-import { bookingCronPass } from './booking-cron.js';
+import { extensionInstructions, facts, siteCrons } from 'virtual:himlio/config';
+import { extensionsCronPass } from './extensions.js';
 import { formsCronPass } from './form-recipients.js';
 import { guardFormsRequest, isFormsWritePath } from './forms-guard.js';
 import { addMcpInstructions, initializeIds, isMcpPath } from './mcp-instructions.js';
@@ -24,7 +24,7 @@ const emdashScheduled = createScheduledHandler();
 const PLATFORM_CRON = '* * * * *';
 
 // The platform's minute: scheduled publishing and maintenance (EmDash), session cleanup,
-// notification recipients on forms that have none, and booking maintenance.
+// notification recipients on forms that have none, and the extensions' work (extensions.ts).
 // Any other expression is the site's own (himlio({ crons })).
 const scheduled: ExportedHandlerScheduledHandler<Env> = (controller, env, ctx) => {
   if (controller.cron === PLATFORM_CRON) {
@@ -40,8 +40,8 @@ const scheduled: ExportedHandlerScheduledHandler<Env> = (controller, env, ctx) =
       })
     );
     ctx.waitUntil(
-      bookingCronPass().catch((error: unknown) => {
-        console.error('[scheduled] booking pass failed:', error);
+      extensionsCronPass().catch((error: unknown) => {
+        console.error('[scheduled] extensions pass failed:', error);
       })
     );
     return;
@@ -100,7 +100,11 @@ export default {
     }
     if (isMcpPath(url)) {
       const ids = await initializeIds(request);
-      return addMcpInstructions(await handler.fetch!(request, env, ctx), ids);
+      return addMcpInstructions(
+        await handler.fetch!(request, env, ctx),
+        ids,
+        extensionInstructions
+      );
     }
     if (isOAuthScopePath(url)) {
       const limited = await limitOAuthScopes(request);

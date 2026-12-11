@@ -1,21 +1,22 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bookingPlugin } from '../dist/booking-plugin.js';
-import { saveService } from '../dist/booking/core.js';
-import { bookingMcpTools, bookingRoutes } from '../dist/booking/routes.js';
-import { BOOKING_STORAGE } from '../dist/booking/store.js';
-import { bookingPage, isBookingPage } from '../dist/runtime/booking-pages.js';
-import { fromLocal } from '../dist/booking/time.js';
+import { bookingPlugin } from '../dist/descriptor.js';
+import { saveService } from '../dist/core.js';
+import { bookingMcpTools, bookingRoutes } from '../dist/routes.js';
+import { BOOKING_STORAGE } from '../dist/store.js';
+import { bookingPage, isBookingPage } from '../dist/link-page.js';
+import { fromLocal } from '../dist/time.js';
 import { deps as makeDeps } from './booking-fakes.mjs';
 
 test('the descriptor names the entrypoint the package exports, with every flat index', async () => {
   const d = bookingPlugin();
   assert.equal(d.id, 'himlio-booking');
-  assert.equal(d.entrypoint, '@himlio/site/booking/plugin');
+  assert.equal(d.entrypoint, '@himlio/booking/plugin');
   const pkg = JSON.parse(
     (await import('node:fs')).readFileSync(new URL('../package.json', import.meta.url), 'utf8')
   );
-  assert.ok(pkg.exports['./booking/plugin']);
+  for (const entry of [d.entrypoint, d.componentsEntry, d.adminEntry])
+    assert.ok(pkg.exports[entry.replace('@himlio/booking', '.')], entry);
   for (const [name, c] of Object.entries(BOOKING_STORAGE))
     assert.deepEqual(
       d.storage[name].indexes,
@@ -81,4 +82,20 @@ test('/_booking: GET shows a button, POST acts, through the public link route', 
   assert.equal(forged.status, 404);
   const put = await bookingPage(new Request(link, { method: 'PUT' }), runtime, 'Salong');
   assert.equal(put.status, 405);
+});
+
+test('booking() is a platform extension: its plugin, middleware, minute task and instructions', async () => {
+  const { default: booking } = await import('../dist/index.js');
+  const ext = booking();
+  assert.equal(ext.name, '@himlio/booking');
+  assert.deepEqual(
+    ext.plugins.map((p) => p.id),
+    ['himlio-booking']
+  );
+  const pkg = JSON.parse(
+    (await import('node:fs')).readFileSync(new URL('../package.json', import.meta.url), 'utf8')
+  );
+  for (const entry of [ext.middleware, ext.everyMinute])
+    assert.ok(pkg.exports[entry.replace('@himlio/booking', '.')], entry);
+  assert.match(ext.instructions, /himlio-booking__/);
 });

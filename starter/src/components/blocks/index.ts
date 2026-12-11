@@ -9,7 +9,6 @@ export { default as Stats } from "./Stats.astro";
 export { default as CTA } from "./CTA.astro";
 export { default as Contact } from "./Contact.astro";
 export { default as ContactForm } from "./ContactForm.astro";
-export { default as BookingSection } from "./BookingSection.astro";
 export { default as Text } from "./Text.astro";
 export { default as Gallery } from "./Gallery.astro";
 export { default as Team } from "./Team.astro";

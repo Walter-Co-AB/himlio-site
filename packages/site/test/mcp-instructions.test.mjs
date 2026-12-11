@@ -67,6 +67,14 @@ test('SSE answer to initialize gets the instructions', async () => {
   assert.match(text, /^event: message\n/);
 });
 
+test("extensions' instructions come after the platform's", async () => {
+  const ids = await initializeIds(req(init));
+  const body = await (
+    await addMcpInstructions(Response.json(result), ids, ['- Booking: x'])
+  ).json();
+  assert.equal(body.result.instructions, `${MCP_INSTRUCTIONS}\n\n- Booking: x`);
+});
+
 test('other calls and errors are passed through unchanged', async () => {
   const call = { jsonrpc: '2.0', id: 2, method: 'tools/call', params: {} };
   assert.equal((await initializeIds(req(call))).size, 0);

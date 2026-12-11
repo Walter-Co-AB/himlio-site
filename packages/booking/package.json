@@ -1,0 +1,79 @@
+{
+  "name": "@himlio/booking",
+  "version": "1.0.0",
+  "description": "Booking for a Himlio site: services, staff and opening hours in the admin, a booking form for pages, confirmation and reminder emails.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Walter-Co-AB/himlio-site.git",
+    "directory": "packages/booking"
+  },
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "files": [
+    "dist",
+    "site",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./components": {
+      "types": "./dist/astro/ui.d.ts",
+      "default": "./dist/astro/ui.js"
+    },
+    "./text": {
+      "types": "./dist/strings.d.ts",
+      "default": "./dist/strings.js"
+    },
+    "./plugin": {
+      "types": "./dist/plugin.d.ts",
+      "default": "./dist/plugin.js"
+    },
+    "./astro": {
+      "types": "./dist/astro/index.d.ts",
+      "default": "./dist/astro/index.js"
+    },
+    "./admin": {
+      "types": "./dist/admin.d.ts",
+      "default": "./dist/admin.js"
+    },
+    "./client": {
+      "types": "./dist/client.d.ts",
+      "default": "./dist/client.js"
+    },
+    "./middleware": {
+      "types": "./dist/middleware.d.ts",
+      "default": "./dist/middleware.js"
+    },
+    "./minute": {
+      "types": "./dist/minute.d.ts",
+      "default": "./dist/minute.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json && mkdir -p dist/astro && cp src/astro/* dist/astro/",
+    "test": "node --test \"test/**/*.test.mjs\"",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@cloudflare/kumo": "2.15.0",
+    "ical.js": "2.2.1"
+  },
+  "peerDependencies": {
+    "@himlio/site": "^2.0.0",
+    "astro": "^7.4.12",
+    "react": "^19.3.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261115.1",
+    "astro": "^7.4.12",
+    "typescript": "^5.9.3"
+  }
+}

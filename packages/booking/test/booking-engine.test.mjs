@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { busyIntervals, merge } from '../dist/booking/ical-busy.js';
-import { calendar, escapeText, fold } from '../dist/booking/ics.js';
+import { busyIntervals, merge } from '../dist/ical-busy.js';
+import { calendar, escapeText, fold } from '../dist/ics.js';
 import {
   DEFAULT_SCHEDULE,
   freeStarts,
@@ -10,9 +10,9 @@ import {
   occupied,
   scheduleProblems,
   serviceProblems,
-} from '../dist/booking/schedule.js';
-import { addDays, fromLocal, offsetAt, toLocal, weekdayOf } from '../dist/booking/time.js';
-import { newSecret, sign, verify } from '../dist/booking/tokens.js';
+} from '../dist/schedule.js';
+import { addDays, fromLocal, offsetAt, toLocal, weekdayOf } from '../dist/time.js';
+import { newSecret, sign, verify } from '../dist/tokens.js';
 
 const H = 3_600_000;
 const M = 60_000;

@@ -1,6 +1,6 @@
 {
   "name": "@himlio/site",
-  "version": "1.21.0",
+  "version": "2.0.0",
   "description": "The Himlio platform for an EmDash site: Astro integration, Worker runtime and build tooling.",
   "license": "MIT",
   "type": "module",
@@ -62,6 +62,10 @@
       "types": "./dist/emdash/runtime.d.ts",
       "default": "./dist/emdash/runtime.js"
     },
+    "./emdash/plugin-utils": {
+      "types": "./dist/emdash/plugin-utils.d.ts",
+      "default": "./dist/emdash/plugin-utils.js"
+    },
     "./forms": {
       "types": "./dist/forms/index.d.ts",
       "default": "./dist/forms/index.js"
@@ -70,48 +74,22 @@
       "types": "./dist/forms/plugin.d.ts",
       "default": "./dist/forms/plugin.js"
     },
-    "./booking/plugin": {
-      "types": "./dist/booking/plugin.d.ts",
-      "default": "./dist/booking/plugin.js"
-    },
-    "./booking": {
-      "types": "./dist/booking/astro/ui.d.ts",
-      "default": "./dist/booking/astro/ui.js"
-    },
-    "./booking/astro": {
-      "types": "./dist/booking/astro/index.d.ts",
-      "default": "./dist/booking/astro/index.js"
-    },
-    "./booking/client": {
-      "types": "./dist/booking/client.d.ts",
-      "default": "./dist/booking/client.js"
-    },
-    "./booking/text": {
-      "types": "./dist/booking/strings.d.ts",
-      "default": "./dist/booking/strings.js"
-    },
-    "./booking/admin": {
-      "types": "./dist/booking/admin.d.ts",
-      "default": "./dist/booking/admin.js"
-    },
     "./site/plugin": {
       "types": "./dist/site/plugin.d.ts",
       "default": "./dist/site/plugin.js"
     }
   },
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.json && cp src/emdash/ui.js src/emdash/ui.d.ts dist/emdash/ && mkdir -p dist/forms && cp src/forms/index.js src/forms/index.d.ts src/forms/plugin.js src/forms/plugin.d.ts dist/forms/ && mkdir -p dist/booking/astro && cp src/booking/astro/* dist/booking/astro/",
+    "build": "rm -rf dist && tsc -p tsconfig.json && cp src/emdash/ui.js src/emdash/ui.d.ts dist/emdash/ && mkdir -p dist/forms && cp src/forms/index.js src/forms/index.d.ts src/forms/plugin.js src/forms/plugin.d.ts dist/forms/",
     "test": "node --test \"test/**/*.test.mjs\"",
     "prepack": "npm run build"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.8",
     "@astrojs/react": "^7.1.9",
-    "@cloudflare/kumo": "2.15.0",
     "@emdash-cms/cloudflare": "1.5.0",
     "@emdash-cms/plugin-forms": "0.2.13",
     "emdash": "1.5.0",
-    "ical.js": "2.2.1",
     "kysely": "0.29.9",
     "playwright": "1.64.1",
     "react": "^19.3.1",
