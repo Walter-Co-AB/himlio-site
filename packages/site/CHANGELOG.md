@@ -9,6 +9,26 @@ up; they never reach a site by themselves.
 Format, which tools parse (the platform's upgrade pull requests): one `## X.Y.Z` heading per
 version, newest first, each with a `### Sites` subsection.
 
+## 2.2.0
+
+- **Page caching**, opt-in: `himlio: { cache: true }` and the site's `routeRules` put
+  Cloudflare's Workers Cache in front of the site (Astro's route cache, `cacheCloudflare()`).
+  Cached pages are served without running the Worker; EmDash purges them when content,
+  settings or menus change. See "Page caching and images" in the README, above all: tag each
+  rule with every collection its pages show, layout and sections included.
+- **Image resizing**, opt-in: `himlio: { images: true }` resizes and re-encodes photos with
+  Cloudflare's Images binding instead of serving the original upload.
+- The build artifact carries `cache` and `images` when they are on (needs the platform's release
+  at himlio-infrastructure adddf05 or later, which is live).
+- **HSTS**: the site Worker sends `Strict-Transport-Security: max-age=31536000` on every HTTPS
+  response (per hostname; not on localhost).
+- `himlio-site artifact` ignores Wrangler's `previews` key.
+
+### Sites
+
+- **Optional**: turn on page caching and image resizing (README, "Page caching and images").
+  Walter & Co's site is the first; new sites get them from the starter once that works.
+
 ## 2.1.0
 
 - **Home-screen icon**: `himlio: { app: { icon, themeColor, backgroundColor? } }` in

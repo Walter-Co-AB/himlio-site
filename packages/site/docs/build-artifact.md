@@ -68,6 +68,8 @@ compressed upload) and 64 MiB uncompressed.
 | `durable_object_migrations` | with DOs | Wrangler `migrations`: `tag`, `new_sqlite_classes`, `renamed_classes`, `deleted_classes`       |
 | `crons`                     | no       | at most 3, UTC. See "Scheduled work"                                                           |
 | `vars`                      | no       | plain-text variables, at most 32                                                               |
+| `cache`                     | no       | `{ "enabled": true }`: Workers Cache (`himlio({ cache: true })`)                               |
+| `images`                    | no       | `{ "binding": "IMAGES" }`: the Images binding (`himlio({ images: true })`)                     |
 
 Any other key is rejected, including `d1_databases`, `r2_buckets`,
 `services`, `kv_namespaces` and `name`.

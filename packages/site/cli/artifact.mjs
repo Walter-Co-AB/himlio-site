@@ -65,6 +65,7 @@ const IGNORED = new Set([
   'upload_source_maps',
   'workers_dev',
   'preview_urls',
+  'previews',
   'keep_vars',
   'exports',
   'tsconfig',
@@ -84,6 +85,8 @@ const MAPPED = new Set([
   'd1_databases',
   'r2_buckets',
   'send_email',
+  'cache',
+  'images',
 ]);
 
 for (const [key, value] of Object.entries(config)) {
@@ -132,6 +135,16 @@ if (dos.length) {
     return { binding: d.name, class_name: d.class_name };
   });
   manifest.durable_object_migrations = config.migrations ?? [];
+}
+
+// Workers Cache (himlio({ cache: true })): Cloudflare checks the Worker's own cache first.
+if (config.cache?.enabled) manifest.cache = { enabled: true };
+// The Images binding (himlio({ images: true })): photos resized in the Worker.
+if (config.images) {
+  if (config.images.binding !== 'IMAGES')
+    fail(`only the Images binding IMAGES is supported (got ${config.images.binding})`);
+  claim('IMAGES', 'images');
+  manifest.images = { binding: 'IMAGES' };
 }
 
 const crons = config.triggers?.crons ?? [];

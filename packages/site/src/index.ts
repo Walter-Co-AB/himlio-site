@@ -12,6 +12,7 @@
 // A function around the whole config, not just an integration, because Astro needs the adapter
 // in the top-level `adapter` field: from an integration list, `astro dev` doesn't run.
 import cloudflare from '@astrojs/cloudflare';
+import { cacheCloudflare } from '@astrojs/cloudflare/cache';
 import react from '@astrojs/react';
 import { d1, r2 } from '@emdash-cms/cloudflare';
 import { cloudflareEmail } from '@emdash-cms/cloudflare/plugins';
@@ -87,6 +88,8 @@ function himlio(options: HimlioOptions) {
   // Platform settings, set directly in the config: the adapter's hooks run before any
   // integration's, so a session driver set later would be too late (it would add KV).
   const settings = {
+    // Workers Cache for public pages (himlio({ cache })); routes and lifetimes: routeRules.
+    ...(options.cache ? { cache: { provider: cacheCloudflare() } } : {}),
     site: facts.url ?? undefined,
     output: 'server' as const,
     // Sessions in D1 instead of the Cloudflare adapter's default KV store.
@@ -154,8 +157,9 @@ function himlio(options: HimlioOptions) {
 
   const adapter = cloudflare({
     configPath,
-    // No Cloudflare Images binding on Himlio yet: images are served as uploaded.
-    imageService: 'passthrough',
+    // Photos resized by the Images binding when the site turns it on (himlio({ images })),
+    // otherwise served as uploaded.
+    imageService: options.images ? 'cloudflare-binding' : 'passthrough',
     persistState: { path: resolve(root, '.wrangler/state') },
   });
   const integrations: AstroIntegration[] = [
