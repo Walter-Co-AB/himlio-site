@@ -1,6 +1,6 @@
 // In-memory stand-ins for EmDash plugin storage and KV, with the query semantics booking uses
 // (equality, `in`, ranges, orderBy, cursor pages, create-if-absent).
-import { bookingText } from '../dist/booking/strings.js';
+import { bookingText } from '../dist/strings.js';
 
 function matches(data, where = {}) {
   return Object.entries(where).every(([key, cond]) => {

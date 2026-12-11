@@ -9,7 +9,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { validateSeed } from 'emdash';
+import { validateSeed, type PluginDescriptor } from 'emdash';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { localizeSeed } from './model-locale.js';
@@ -33,7 +33,46 @@ export interface HimlioFacts {
   analytics?: { cloudflareToken: string };
 }
 
+/**
+ * A feature package that adds to the platform, such as `@himlio/booking`. The package's
+ * function returns it, and the site lists it in its config:
+ *
+ *   defineHimlioConfig({ himlio: { extensions: [booking()] } })
+ *
+ * Module specifiers are resolved from the site, so they are usually the package's own exports.
+ */
+export interface HimlioExtension {
+  /** The package's name, for logs and errors (e.g. "@himlio/booking"). */
+  name: string;
+  /**
+   * EmDash plugins it adds (descriptors, as EmDash's integration takes them in `plugins`). The
+   * platform also keeps each one's MCP tools turned on for AI connectors.
+   */
+  plugins?: PluginDescriptor[];
+  /** An Astro middleware module (`onRequest`), run after the platform's, before the site's. */
+  middleware?: string;
+  /**
+   * A module whose default export runs on the platform's minute, `(runtime) => Promise<void>`,
+   * with the EmDash runtime (ExtensionRuntime); for maintenance such as reminders.
+   */
+  everyMinute?: string;
+  /** Guidance for AI connectors on its tools, added to the platform's MCP instructions. */
+  instructions?: string;
+}
+
+/** What an extension's `everyMinute` task gets: the EmDash runtime, outside any request. */
+export interface ExtensionRuntime {
+  handlePluginApiRoute(
+    pluginId: string,
+    method: string,
+    path: string,
+    request: Request
+  ): Promise<unknown>;
+}
+
 export interface HimlioOptions {
+  /** Feature packages the site uses, such as `@himlio/booking` (HimlioExtension). */
+  extensions?: HimlioExtension[];
   /**
    * The site's own scheduled work: cron expression (5 fields, UTC) → module path, relative to
    * the project root, whose default export is `(controller, env, ctx) => void | Promise<void>`.
@@ -344,6 +383,9 @@ function validateRenameEntries(value: unknown, where: string): void {
   }
 }
 
+/** Keys only the platform's own migrations may have (runtime/model-migrations.ts). */
+const PLATFORM_ONLY_KEYS = ['privacyPage', 'privacyPolicyAsText'];
+
 /** Platform model migrations (unprefixed names) and the site's own ("site/NNNN_name"). */
 export function readModelMigrations(root: string, options: HimlioOptions) {
   const list: { name: string; seed: unknown }[] = [];
@@ -355,7 +397,10 @@ export function readModelMigrations(root: string, options: HimlioOptions) {
         fail(`${dir}/${file}: name must look like 0001_add_fields.json`);
       const seed = JSON.parse(readFileSync(join(dir, file), 'utf8'));
       for (const key of Object.keys(seed))
-        if (!MODEL_MIGRATION_KEYS.includes(key) && !(key === 'privacyPage' && prefix === ''))
+        if (
+          !MODEL_MIGRATION_KEYS.includes(key) &&
+          !(PLATFORM_ONLY_KEYS.includes(key) && prefix === '')
+        )
           fail(
             `${dir}/${file}: only blockTypes, collections, content, relabel, allowBlockTypes, addBlockFields and renameEntries are allowed (found "${key}")`
           );
@@ -374,6 +419,7 @@ export function readModelMigrations(root: string, options: HimlioOptions) {
         addBlockFields: _add,
         renameEntries: _rename,
         privacyPage: _privacy,
+        privacyPolicyAsText: _privacyText,
         ...plain
       } = seed;
       // Every language's urlPattern must be valid, so check the seed once per language given.
@@ -444,4 +490,28 @@ export function writeGenerated(root: string, options: HimlioOptions): string {
   const path = join(dir, 'wrangler.json');
   writeFileSync(path, JSON.stringify(config, null, 2) + '\n');
   return path;
+}
+
+/** Checks the extensions a site lists (HimlioExtension) and returns them. */
+export function readExtensions(options: HimlioOptions): HimlioExtension[] {
+  const list = options.extensions ?? [];
+  if (!Array.isArray(list)) fail('himlio.extensions must be a list, e.g. [booking()]');
+  const names = new Set<string>();
+  const pluginIds = new Set<string>();
+  for (const ext of list) {
+    if (!ext || typeof ext !== 'object' || typeof ext.name !== 'string' || !ext.name)
+      fail("himlio.extensions: each one needs a name (call the package's function: booking())");
+    if (names.has(ext.name)) fail(`himlio.extensions: ${ext.name} is listed twice`);
+    names.add(ext.name);
+    for (const key of ['middleware', 'everyMinute', 'instructions'] as const)
+      if (ext[key] !== undefined && (typeof ext[key] !== 'string' || !ext[key]))
+        fail(`himlio.extensions: ${ext.name}: ${key} must be a non-empty string`);
+    for (const plugin of ext.plugins ?? []) {
+      if (!plugin?.id) fail(`himlio.extensions: ${ext.name}: a plugin without an id`);
+      if (pluginIds.has(plugin.id) || ['himlio-site', 'emdash-forms'].includes(plugin.id))
+        fail(`himlio.extensions: ${ext.name}: the plugin id ${plugin.id} is taken`);
+      pluginIds.add(plugin.id);
+    }
+  }
+  return list;
 }

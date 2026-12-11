@@ -3,8 +3,8 @@
 //
 //   himlio-site fixtures             tagline, company details, a home page, "About us" and
 //                                    "Contact" with a sample contact form (in the site's language,
-//                                    cli/samples.mjs: /om-oss and /kontakt on a Swedish site), the
-//                                    privacy policy published, placeholder social links, and
+//                                    cli/samples.mjs: /om-oss and /kontakt on a Swedish site),
+//                                    placeholder social links, and
 //                                    "Block gallery"
 //                                    (/block-gallery, -2, ...): every section type the pages allow, with
 //                                    all fields filled (long text), only the required ones,
@@ -15,7 +15,6 @@
 // The text is labelled as sample text. Never run this against a deployed site.
 import { deflateSync } from 'node:zlib';
 import { readHimlio } from '../dist/config.js';
-import { privacyPage } from '../dist/site/privacy.js';
 import { localBase, localSite } from './local-site.mjs';
 import { samples } from './samples.mjs';
 
@@ -94,13 +93,6 @@ async function samplePages() {
         body: [block(S.contact.intro), { _type: 'emdash-form', _key: key(), formId: FORM_SLUG }],
       };
   const only = (blocks) => blocks.filter((b) => allowed.size === 0 || allowed.has(b._type));
-  // The platform adds the privacy policy page as a draft; publish it, so the footer links to it.
-  const privacy = privacyPage(himlio.locale);
-  const policy = {
-    _type: 'marketing_text',
-    _key: key(),
-    body: [{ _type: 'himlio-privacy', _key: key() }],
-  };
   return {
     ...(await galleryPages(allowed, content.validation?.maxItems ?? 20)),
     home: {
@@ -112,7 +104,6 @@ async function samplePages() {
       content: only([text(undefined, [S.aboutText, S.moreText])]),
     },
     [S.pages.contact]: { title: S.titles.contact, content: only([contact]) },
-    [privacy.slug]: { title: privacy.title, content: only([policy]) },
   };
 }
 
@@ -388,14 +379,7 @@ await site.connect();
 if (empty) {
   ok(await api('POST', '/_emdash/api/settings', { tagline: '', social: {} }), 'settings');
   await setCompany({ phone: '', email: '', address: '', org_number: '', opening_hours: '' });
-  for (const slug of [
-    'home',
-    'start',
-    S.pages.about,
-    S.pages.contact,
-    privacyPage(himlio.locale).slug,
-  ])
-    await removePage(slug);
+  for (const slug of ['home', 'start', S.pages.about, S.pages.contact]) await removePage(slug);
   for (let i = 1; await removePage(i > 1 ? `block-gallery-${i}` : 'block-gallery'); i++);
   if (await hasPosts()) for (const slug of POST_SLUGS) await removePage(slug, 'posts');
   console.log(`fixtures: empty state on ${site.base}`);

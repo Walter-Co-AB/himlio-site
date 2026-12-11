@@ -1,12 +1,12 @@
 ---
 // Himlio's booking form: service, date, time, contact details. Place it in a page or component:
-//   import { Booking } from '@himlio/site/booking';
+//   import { Booking } from '@himlio/booking/components';
 //   <Booking />                      (the visitor picks among the active services)
 //   <Booking service="Haircut" />    (one service, by name or id)
 //   <Booking resource="Anna" />      (one person, chair or room, by name or id)
 // The contact fields use the Forms plugin's .ec-form classes, so a site's form styles apply; the
 // date and time picker uses .hb-booking-* classes. Text in the site's language (himlio.json
-// locale; @himlio/site/booking/text). Needs JavaScript; without
+// locale; @himlio/booking/text). Needs JavaScript; without
 // it, the visitor is asked to turn it on.
 interface Props {
   service?: string;
@@ -14,7 +14,7 @@ interface Props {
   class?: string;
 }
 import { himlio } from '@himlio/site/runtime';
-import { bookingText } from '@himlio/site/booking/text';
+import { bookingText } from '@himlio/booking/text';
 
 const { service, resource, class: className } = Astro.props;
 const t = bookingText(himlio.locale);
@@ -142,7 +142,7 @@ const id = `hb-${Math.random().toString(36).slice(2, 8)}`;
 </div>
 
 <script>
-  import { initBooking } from '@himlio/site/booking/client';
+  import { initBooking } from '@himlio/booking/client';
   initBooking();
   document.addEventListener('astro:page-load', initBooking);
 </script>

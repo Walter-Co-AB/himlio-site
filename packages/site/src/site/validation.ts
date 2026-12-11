@@ -1,4 +1,4 @@
-// Form validation messages in the site's language. Forms (the Forms plugin) and booking use the
+// Form validation messages in the site's language. Forms (the Forms plugin) and booking (@himlio/booking) use the
 // browser's own validation, whose messages follow the visitor's browser, not the site: an
 // English browser on a Swedish site says "Please fill out this field.". The site plugin adds
 // this script to every page: when a field is found invalid (the `invalid` event, which both
@@ -10,7 +10,7 @@
 // its client and server write in English: "Submitting...", its error and success messages,
 // "Step 1 of 2", and the server's field errors ("Phone must be a valid phone number"). It
 // watches the forms (.ec-form) and replaces exactly those texts (formText()).
-import { language } from '../booking/strings.js';
+import { language } from './language.js';
 
 export interface ValidationText {
   required: string;

@@ -1,11 +1,11 @@
 // The page behind the confirm and cancel links in booking emails, at /_booking. EmDash doesn't
-// let plugin routes serve HTML, so the platform middleware renders it from the booking plugin's
-// `link` route. GET only shows the booking and a button (email scanners follow links); the
+// let plugin routes serve HTML, so booking's middleware (./middleware.ts) renders it from the
+// plugin's `link` route. GET only shows the booking and a button (email scanners follow links); the
 // button's POST confirms or cancels.
-import { LINK_PATH } from '../booking/core.js';
-import { linkPage } from '../booking/messages.js';
-import { BOOKING_PLUGIN_ID } from '../booking/store.js';
-import { bookingText } from '../booking/strings.js';
+import { LINK_PATH } from './core.js';
+import { linkPage } from './messages.js';
+import { BOOKING_PLUGIN_ID } from './store.js';
+import { bookingText } from './strings.js';
 
 interface Runtime {
   handlePublicPluginApiRoute(

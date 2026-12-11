@@ -32,6 +32,7 @@ test('model migrations only touch the content model and content, never settings 
           'addBlockFields',
           'renameEntries',
           'privacyPage',
+          'privacyPolicyAsText',
         ].includes(key),
         `${file}: ${key}`
       );

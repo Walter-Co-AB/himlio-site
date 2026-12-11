@@ -18,10 +18,10 @@ import {
   saveService,
   setCalendar,
   slots,
-} from '../dist/booking/core.js';
-import { bookingRoutes } from '../dist/booking/routes.js';
-import { fromLocal } from '../dist/booking/time.js';
-import { bookingPage } from '../dist/runtime/booking-pages.js';
+} from '../dist/core.js';
+import { bookingRoutes } from '../dist/routes.js';
+import { fromLocal } from '../dist/time.js';
+import { bookingPage } from '../dist/link-page.js';
 import { deps as makeDeps } from './booking-fakes.mjs';
 
 const NOW = fromLocal('2026-11-23', '08:00'); // Monday
@@ -133,7 +133,7 @@ test('resources: time off and blocks per person; site holidays close everyone', 
   assert.ok(
     tue.days[1].starts.find((s) => s.time === '13:00').resources.every((r) => r === t.anna.id)
   );
-  const { setSchedule } = await import('../dist/booking/core.js');
+  const { setSchedule } = await import('../dist/core.js');
   await setSchedule(t.deps, {
     exceptions: [{ date: '2026-11-26', hours: [{ start: '10:00', end: '14:00' }] }],
   });

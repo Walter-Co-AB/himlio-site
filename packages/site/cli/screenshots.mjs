@@ -10,7 +10,6 @@ import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { devPort, readHimlio } from '../dist/config.js';
 import { newsPathFor } from '../dist/news.js';
-import { privacyPage } from '../dist/site/privacy.js';
 import { samples } from './samples.mjs';
 
 const args = process.argv.slice(3);
@@ -26,7 +25,6 @@ if (pages.length === 0) {
     '/',
     `/${sample.about}`,
     `/${sample.contact}`,
-    `/${privacyPage(himlio.locale).slug}`,
     `/${newsPathFor(himlio.locale)}`,
     `/${newsPathFor(himlio.locale)}/sample-post-1`,
     '/block-gallery'

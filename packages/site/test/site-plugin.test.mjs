@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { businessJsonLd, postalAddress } from '../dist/site/business.js';
-import { privacyPage, privacyPolicy } from '../dist/site/privacy.js';
+import { policyAsPortableText, privacyPolicy, replacePrivacyBlocks } from '../dist/site/privacy.js';
 import { socialLinksFrom, socialUrl } from '../dist/runtime/social.js';
 import { sitePlugin } from '../dist/site-plugin.js';
 
@@ -95,11 +95,6 @@ test('the privacy policy has only the parts the site uses, in its language', () 
   );
 });
 
-test('the privacy page is slugged in the site language', () => {
-  assert.deepEqual(privacyPage('sv'), { title: 'Integritetspolicy', slug: 'integritetspolicy' });
-  assert.deepEqual(privacyPage('en'), { title: 'Privacy policy', slug: 'privacy-policy' });
-});
-
 test('the site plugin descriptor matches the plugin', async () => {
   const d = sitePlugin();
   assert.equal(d.id, 'himlio-site');
@@ -180,4 +175,30 @@ test("the Forms plugin's English texts are translated on a site that isn't Engli
   assert.equal(formText('Skickar…', sv), null);
   assert.doesNotMatch(validationScript('en'), /MutationObserver/);
   assert.match(validationScript('sv'), /MutationObserver/);
+});
+
+test('the retired Privacy policy block becomes ordinary rich text with the same words', () => {
+  const sections = privacyPolicy({ ...base, forms: true, formsRetentionDays: 365 }, 'sv');
+  const blocks = policyAsPortableText(sections);
+  assert.deepEqual(
+    blocks.filter((b) => b.style === 'h2').map((b) => b.children[0].text),
+    sections.map((s) => s.heading)
+  );
+  assert.equal(new Set(blocks.map((b) => b._key)).size, blocks.length);
+  const page = [
+    {
+      _type: 'marketing_text',
+      _key: 'a',
+      body: [
+        { _type: 'block', _key: 'intro', children: [] },
+        { _type: 'himlio-privacy', _key: 'policy' },
+      ],
+    },
+  ];
+  const result = replacePrivacyBlocks(page, blocks);
+  assert.equal(result[0].body.length, 1 + blocks.length);
+  assert.equal(result[0].body[0]._key, 'intro');
+  assert.doesNotMatch(JSON.stringify(result), /himlio-privacy/);
+  assert.match(JSON.stringify(page), /himlio-privacy/); // not changed in place
+  assert.equal(replacePrivacyBlocks({ title: 'x' }, blocks).title, 'x');
 });

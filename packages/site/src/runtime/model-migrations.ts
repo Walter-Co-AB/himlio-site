@@ -9,9 +9,10 @@
 // `allowBlockTypes` adds block types to a blocks field's allowed list (applyAllowBlockTypes).
 // `addBlockFields` adds optional fields to an existing block type (applyAddBlockFields), e.g. a
 // `layout` select for a design variant. `renameEntries` renames an entry's slug, and its title
-// while it still has the old one (applyRenameEntries). `privacyPage` (platform only) adds the
-// privacy policy page as a draft (applyPrivacyPage). A collection's `urlPattern` may be given per
-// language ({ en, sv }); see ../model-locale.ts.
+// while it still has the old one (applyRenameEntries). `privacyPolicyAsText` (platform only)
+// turns the retired Privacy policy block into ordinary rich text (applyPrivacyPolicyAsText);
+// `privacyPage` (0004, platform only) added the policy page until 2.0.0 and is ignored now. A
+// collection's `urlPattern` may be given per language ({ en, sv }); see ../model-locale.ts.
 //
 // Applied names are kept in the D1 table himlio_model_migrations (migrations/0002_...).
 //
@@ -35,7 +36,13 @@ import {
 import { Kysely } from 'kysely';
 import { facts, modelMigrations } from 'virtual:himlio/config';
 import { localizeSeed } from '../model-locale.js';
-import { privacyPage } from '../site/privacy.js';
+import {
+  PRIVACY_BLOCK,
+  policyAsPortableText,
+  privacyPolicy,
+  replacePrivacyBlocks,
+} from '../site/privacy.js';
+import { privacyFacts } from './privacy.js';
 
 type Seed = Parameters<typeof applySeed>[1];
 type LabelChange = [from: string, to: string];
@@ -72,7 +79,9 @@ type Migration = Seed & {
   allowBlockTypes?: AllowBlockTypes[];
   addBlockFields?: AddBlockFields[];
   renameEntries?: RenameEntry[];
+  /** Retired (2.0.0): ignored. */
   privacyPage?: boolean;
+  privacyPolicyAsText?: boolean;
 };
 type Database = Parameters<typeof applySeed>[0];
 
@@ -213,45 +222,38 @@ async function applyRenameEntries(
 }
 
 /**
- * Adds the privacy policy page, a draft for the company to read and publish: a Text section with
- * the Privacy policy block, titled and slugged in the site's language. Skipped when a page
- * already has the block or the slug is taken (the site has its own policy), and on a site whose
- * pages can't hold a Text section.
+ * Turns the retired Privacy policy block into ordinary rich text with the words it showed, on
+ * every page and revision that has it, so a published policy reads the same and the company can
+ * edit it like any other text. The facts (company, which features the site uses) are read now,
+ * as the block did when it rendered.
  */
-async function applyPrivacyPage(db: Database, name: string): Promise<void> {
-  const schema = new SchemaRegistry(db);
-  const content = await schema.getField('pages', 'content');
-  const allowed = content?.validation?.allowedTypes;
-  if (!content || content.type !== 'blocks') return;
-  if (Array.isArray(allowed) && !allowed.includes('marketing_text')) return;
-  const text = await new BlockTypeRegistry(db).getBlockType('marketing_text');
-  if (!text) return;
-  const existing = await d1()
-    .prepare(
-      'SELECT 1 FROM ec_pages WHERE deleted_at IS NULL AND content LIKE \'%"himlio-privacy"%\' LIMIT 1'
-    )
-    .first();
-  if (existing) return;
-  const { title, slug } = privacyPage(facts.locale);
-  const repo = new ContentRepository(db);
-  if (await repo.findBySlug('pages', slug)) return;
-  await repo.create({
-    type: 'pages',
-    slug,
-    status: 'draft',
-    data: {
-      title,
-      content: [
-        {
-          _type: 'marketing_text',
-          _version: text.currentVersion,
-          _key: 'privacy',
-          body: [{ _type: 'himlio-privacy', _key: 'policy' }],
-        },
-      ],
-    },
-  });
-  console.log(`[himlio] ${name}: added the draft page /${slug}`);
+async function applyPrivacyPolicyAsText(name: string): Promise<void> {
+  const like = `%"${PRIVACY_BLOCK}"%`;
+  const tables = [
+    { table: 'ec_pages', column: 'content' },
+    { table: 'revisions', column: 'data' },
+  ];
+  let blocks: ReturnType<typeof policyAsPortableText> | undefined;
+  for (const { table, column } of tables) {
+    let rows: { id: string; json: string }[];
+    try {
+      ({ results: rows } = await d1()
+        .prepare(`SELECT id, ${column} AS json FROM ${table} WHERE ${column} LIKE ?`)
+        .bind(like)
+        .all<{ id: string; json: string }>());
+    } catch {
+      continue; // a site without the table
+    }
+    for (const { id, json } of rows) {
+      blocks ??= policyAsPortableText(privacyPolicy(await privacyFacts(), facts.locale));
+      const value = replacePrivacyBlocks(JSON.parse(json), blocks);
+      await d1()
+        .prepare(`UPDATE ${table} SET ${column} = ? WHERE id = ?`)
+        .bind(JSON.stringify(value), id)
+        .run();
+      console.log(`[himlio] ${name}: the privacy policy in ${table}/${id} is ordinary text now`);
+    }
+  }
 }
 
 async function applyPending(): Promise<void> {
@@ -265,8 +267,15 @@ async function applyPending(): Promise<void> {
   const db = new Kysely<unknown>({ dialect: createDialect({ binding: 'DB' }) }) as Database;
   try {
     for (const { name, seed: migration } of todo) {
-      const { relabel, allowBlockTypes, addBlockFields, renameEntries, privacyPage, ...raw } =
-        migration;
+      const {
+        relabel,
+        allowBlockTypes,
+        addBlockFields,
+        renameEntries,
+        privacyPage: _retired,
+        privacyPolicyAsText,
+        ...raw
+      } = migration;
       const seed = localizeSeed(raw, facts.locale);
       const validation = validateSeed(seed);
       if (!validation.valid) throw new Error(`${name}: ${validation.errors.join(', ')}`);
@@ -277,7 +286,7 @@ async function applyPending(): Promise<void> {
       if (allowBlockTypes) await applyAllowBlockTypes(db, allowBlockTypes, name);
       if (addBlockFields) await applyAddBlockFields(db, addBlockFields, name);
       if (renameEntries) await applyRenameEntries(db, renameEntries, name);
-      if (privacyPage) await applyPrivacyPage(db, name);
+      if (privacyPolicyAsText) await applyPrivacyPolicyAsText(name);
       await d1()
         .prepare('INSERT OR IGNORE INTO himlio_model_migrations (name, applied_at) VALUES (?, ?)')
         .bind(name, Date.now())

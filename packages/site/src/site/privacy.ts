@@ -1,10 +1,16 @@
-// The generated privacy policy: what the site's platform features do with personal data, in the
-// site's language. Only the parts the site uses are included (forms, booking, Turnstile,
-// analytics). It covers the platform; the company adds anything else it does (in the page
-// around the block) and is responsible for the whole text. Pure; rendered by
-// ./astro/PrivacyPolicy.astro with facts from runtime/privacy.ts.
-import { language } from '../booking/strings.js';
-import { RETENTION_DAYS, EXPIRED_RETENTION_DAYS } from '../booking/core.js';
+// The privacy policy Himlio generated until 2.0.0: what the site's platform features do with
+// personal data, in the site's language. Retired: a site writes its own policy now
+// (docs/personal-data.md). Kept only for the content-model migration that turns the old
+// Privacy policy block on existing pages into ordinary rich text with the same words
+// (runtime/model-migrations.ts, `privacyPolicyAsText`), so a live policy doesn't change. Pure.
+import { language } from './language.js';
+
+/** The retired Privacy policy block's Portable Text type. */
+export const PRIVACY_BLOCK = 'himlio-privacy';
+
+// Booking's retention when the policy was retired (the booking package has its own since).
+const RETENTION_DAYS = 365;
+const EXPIRED_RETENTION_DAYS = 30;
 
 export interface PrivacyFacts {
   /** The company (the site's name). */
@@ -184,9 +190,46 @@ export function privacyPolicy(facts: PrivacyFacts, locale: string): PolicySectio
   return language(locale) === 'sv' ? sv(facts) : en(facts);
 }
 
-/** The privacy page's title and URL slug in the site's language. */
-export function privacyPage(locale: string): { title: string; slug: string } {
-  return language(locale) === 'sv'
-    ? { title: 'Integritetspolicy', slug: 'integritetspolicy' }
-    : { title: 'Privacy policy', slug: 'privacy-policy' };
+type PortableTextBlock = Record<string, unknown>;
+
+/**
+ * The policy as ordinary rich text (Portable Text): a heading per section, then its paragraphs
+ * and list. Headings are h2, like the headings a company writes in a Text section.
+ */
+export function policyAsPortableText(sections: PolicySection[]): PortableTextBlock[] {
+  let n = 0;
+  const block = (text: string, style: string, list?: boolean): PortableTextBlock => {
+    const key = `privacy${++n}`;
+    return {
+      _type: 'block',
+      _key: key,
+      style,
+      ...(list ? { listItem: 'bullet', level: 1 } : {}),
+      markDefs: [],
+      children: [{ _type: 'span', _key: `${key}s`, text, marks: [] }],
+    };
+  };
+  return sections.flatMap((section) => [
+    block(section.heading, 'h2'),
+    ...section.paragraphs.map((p) => block(p, 'normal')),
+    ...(section.list ?? []).map((item) => block(item, 'normal', true)),
+  ]);
+}
+
+/**
+ * Replaces every retired Privacy policy block (`himlio-privacy`) in a JSON value (a page's
+ * content, a revision's data) with `blocks`. Returns the value unchanged when it has none.
+ */
+export function replacePrivacyBlocks<T>(value: T, blocks: PortableTextBlock[]): T {
+  if (Array.isArray(value))
+    return value.flatMap((item) =>
+      item && typeof item === 'object' && (item as { _type?: unknown })._type === PRIVACY_BLOCK
+        ? blocks
+        : [replacePrivacyBlocks(item, blocks)]
+    ) as T;
+  if (value && typeof value === 'object')
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [k, replacePrivacyBlocks(v, blocks)])
+    ) as T;
+  return value;
 }

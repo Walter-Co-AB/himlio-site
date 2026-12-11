@@ -1,7 +1,7 @@
-// The facts for the generated privacy policy (site/privacy.ts): the company from the site
-// settings and Company details, and which platform features the site uses. A form or bookable
-// service counts while it exists and is active; Turnstile and analytics count when himlio.json
-// turns them on.
+// The facts the retired generated privacy policy was written from (site/privacy.ts): the company
+// from the site settings and Company details, and which platform features the site used. Only
+// the content-model migration that turns the old Privacy policy block into ordinary text reads
+// them (model-migrations.ts).
 import { env } from 'cloudflare:workers';
 import { getSiteSettings } from 'emdash';
 import { facts } from 'virtual:himlio/config';
@@ -66,21 +66,4 @@ export async function privacyFacts(): Promise<PrivacyFacts> {
     turnstile: { booking: booking && !!facts.turnstile && turnstileSecret, forms: turnstileForms },
     analytics: !!facts.analytics,
   };
-}
-
-/**
- * The path of the published page with the Privacy policy block (e.g. "/integritetspolicy"), for
- * a footer link, or undefined while there is none.
- */
-export async function privacyPolicyPath(): Promise<string | undefined> {
-  try {
-    const row = await db()
-      .prepare(
-        "SELECT slug FROM ec_pages WHERE status = 'published' AND deleted_at IS NULL AND content LIKE '%\"himlio-privacy\"%' ORDER BY published_at LIMIT 1"
-      )
-      .first<{ slug: string | null }>();
-    return row?.slug ? `/${row.slug}` : undefined;
-  } catch {
-    return undefined;
-  }
 }
