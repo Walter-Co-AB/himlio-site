@@ -15,6 +15,7 @@ import {
   refusesOAuthToken,
   refusesSiteUrlChange,
 } from './oauth-scopes.js';
+import { withHsts } from './hsts.js';
 import { deleteExpiredSessions } from './session-d1.js';
 
 export { EmDashRoom, EmDashRoomSite, PluginBridge };
@@ -87,32 +88,35 @@ function himlio(request: Request, env: Env, ctx: ExecutionContext): Response {
 export default {
   ...handler,
   async fetch(request, env, ctx) {
-    const url = new URL(request.url);
-    if (url.pathname.startsWith('/_himlio/')) return himlio(request, env, ctx);
-    if (refusesOAuthToken(request)) return new Response('Forbidden', { status: 403 });
-    const siteUrl = await refusesSiteUrlChange(request);
-    if (siteUrl) return siteUrl;
-    if (isFormsWritePath(url)) {
-      // Platform rules for forms: no autoresponder, retention at most a year (forms-guard.ts).
-      const guarded = await guardFormsRequest(request, facts.forms.notify);
-      if (guarded instanceof Response) return guarded;
-      return handler.fetch!(guarded as typeof request, env, ctx);
-    }
-    if (isMcpPath(url)) {
-      const ids = await initializeIds(request);
-      return addMcpInstructions(
-        await handler.fetch!(request, env, ctx),
-        ids,
-        extensionInstructions
-      );
-    }
-    if (isOAuthScopePath(url)) {
-      const limited = await limitOAuthScopes(request);
-      if (limited instanceof Response) return limited;
-      // Same request with rewritten scopes; it keeps the original's cf properties.
-      return handler.fetch!(limited as typeof request, env, ctx);
-    }
-    return handler.fetch!(request, env, ctx);
+    return withHsts(request, await route(request, env, ctx));
   },
   scheduled,
 } satisfies ExportedHandler<Env>;
+
+/** Platform rules in front of EmDash's handler. */
+type IncomingRequest = Request<unknown, IncomingRequestCfProperties>;
+
+async function route(request: IncomingRequest, env: Env, ctx: ExecutionContext): Promise<Response> {
+  const url = new URL(request.url);
+  if (url.pathname.startsWith('/_himlio/')) return himlio(request, env, ctx);
+  if (refusesOAuthToken(request)) return new Response('Forbidden', { status: 403 });
+  const siteUrl = await refusesSiteUrlChange(request);
+  if (siteUrl) return siteUrl;
+  if (isFormsWritePath(url)) {
+    // Platform rules for forms: no autoresponder, retention at most a year (forms-guard.ts).
+    const guarded = await guardFormsRequest(request, facts.forms.notify);
+    if (guarded instanceof Response) return guarded;
+    return handler.fetch!(guarded as typeof request, env, ctx);
+  }
+  if (isMcpPath(url)) {
+    const ids = await initializeIds(request);
+    return addMcpInstructions(await handler.fetch!(request, env, ctx), ids, extensionInstructions);
+  }
+  if (isOAuthScopePath(url)) {
+    const limited = await limitOAuthScopes(request);
+    if (limited instanceof Response) return limited;
+    // Same request with rewritten scopes; it keeps the original's cf properties.
+    return handler.fetch!(limited as typeof request, env, ctx);
+  }
+  return handler.fetch!(request, env, ctx);
+}

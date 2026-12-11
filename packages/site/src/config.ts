@@ -73,6 +73,18 @@ export interface ExtensionRuntime {
 
 export interface HimlioOptions {
   /**
+   * Cache public pages in Cloudflare's Workers Cache (Astro's route cache with
+   * `cacheCloudflare()`): a hit never runs the Worker, and EmDash purges the pages a publish
+   * changes. Which routes are cached, and for how long, is the site's `routeRules`.
+   */
+  cache?: boolean;
+  /**
+   * Resize and re-encode photos with Cloudflare's Images binding (`IMAGES`), so visitors get an
+   * image sized for its place instead of the original upload. Without the binding at runtime,
+   * originals are served.
+   */
+  images?: boolean;
+  /**
    * The web app manifest and home-screen icons, from one square image: `{ icon, themeColor,
    * backgroundColor? }` (AppOptions in ./app.ts). No service worker.
    */
