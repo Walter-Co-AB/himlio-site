@@ -50,7 +50,6 @@ const PUBLIC_EXPORTS = [
   './forms',
   './booking',
   './booking/text',
-  './site',
   './worker',
 ];
 const INTERNAL_EXPORTS = [
@@ -61,7 +60,6 @@ const INTERNAL_EXPORTS = [
   './booking/astro',
   './booking/client',
   './booking/admin',
-  './site/astro',
   './site/plugin',
 ];
 

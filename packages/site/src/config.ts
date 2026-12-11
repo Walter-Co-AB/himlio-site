@@ -344,6 +344,9 @@ function validateRenameEntries(value: unknown, where: string): void {
   }
 }
 
+/** Keys only the platform's own migrations may have (runtime/model-migrations.ts). */
+const PLATFORM_ONLY_KEYS = ['privacyPage', 'privacyPolicyAsText'];
+
 /** Platform model migrations (unprefixed names) and the site's own ("site/NNNN_name"). */
 export function readModelMigrations(root: string, options: HimlioOptions) {
   const list: { name: string; seed: unknown }[] = [];
@@ -355,7 +358,10 @@ export function readModelMigrations(root: string, options: HimlioOptions) {
         fail(`${dir}/${file}: name must look like 0001_add_fields.json`);
       const seed = JSON.parse(readFileSync(join(dir, file), 'utf8'));
       for (const key of Object.keys(seed))
-        if (!MODEL_MIGRATION_KEYS.includes(key) && !(key === 'privacyPage' && prefix === ''))
+        if (
+          !MODEL_MIGRATION_KEYS.includes(key) &&
+          !(PLATFORM_ONLY_KEYS.includes(key) && prefix === '')
+        )
           fail(
             `${dir}/${file}: only blockTypes, collections, content, relabel, allowBlockTypes, addBlockFields and renameEntries are allowed (found "${key}")`
           );
@@ -374,6 +380,7 @@ export function readModelMigrations(root: string, options: HimlioOptions) {
         addBlockFields: _add,
         renameEntries: _rename,
         privacyPage: _privacy,
+        privacyPolicyAsText: _privacyText,
         ...plain
       } = seed;
       // Every language's urlPattern must be valid, so check the seed once per language given.

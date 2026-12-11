@@ -1,16 +1,15 @@
 ---
-import { getMenuWithCacheHint, getSiteSettingsWithCacheHint } from "@himlio/site/emdash";
+import {
+	getEmDashEntry,
+	getMenuWithCacheHint,
+	getSiteSettingsWithCacheHint,
+} from "@himlio/site/emdash";
 import { EmDashBodyEnd, EmDashBodyStart, EmDashHead } from "@himlio/site/emdash/ui";
 import { createPublicPageContext } from "@himlio/site/emdash/page";
 import "@fontsource-variable/inter";
 import "@fontsource/instrument-serif/400.css";
 import "@fontsource/instrument-serif/400-italic.css";
-import {
-	contactDetails,
-	himlio,
-	privacyPolicyPath,
-	socialLinksFrom,
-} from "@himlio/site/runtime";
+import { contactDetails, himlio, socialLinksFrom } from "@himlio/site/runtime";
 import Footer from "../components/Footer.astro";
 import Header from "../components/Header.astro";
 import { resolveSiteIdentity } from "../utils/site";
@@ -66,10 +65,13 @@ if (Astro.cache?.enabled) {
 }
 
 // Contact details from the admin (Himlio's Company details), social links (Settings → Social)
-// and the published privacy policy page, shown in the footer.
+// and the privacy policy page (the company's own page at /integritetspolicy or /privacy-policy),
+// linked in the footer once it is published.
 const contact = await contactDetails(Astro.cache);
 const social = socialLinksFrom(settingsResult.data.social);
-const privacyPath = await privacyPolicyPath();
+const privacyPage = await getEmDashEntry("pages", t.privacyPolicySlug);
+Astro.cache.set(privacyPage.cacheHint);
+const privacyPath = privacyPage.entry ? `/${t.privacyPolicySlug}` : undefined;
 const { siteTitle, siteTagline, siteLogo, titleSeparator } = resolveSiteIdentity(
 	settingsResult.data,
 );

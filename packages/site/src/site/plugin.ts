@@ -4,7 +4,6 @@
 //     settings, Company details and social links (./business.ts).
 //   - Cloudflare Web Analytics on every public page, when himlio.json has a token.
 //   - Form validation messages in the site's language (./validation.ts), on every public page.
-//   - The Privacy policy block for rich text (./privacy.ts, rendered by ./astro).
 import { definePlugin, getEmDashCollection, getSiteSettings } from 'emdash';
 import type { PageFragmentContribution, PageMetadataContribution, PublicPageContext } from 'emdash';
 import { facts } from 'virtual:himlio/config';
@@ -15,7 +14,6 @@ import { validationScript } from './validation.js';
 
 export const SITE_PLUGIN_ID = 'himlio-site';
 export const SITE_PLUGIN_VERSION = '1.0.0';
-export const PRIVACY_BLOCK = 'himlio-privacy';
 export const ANALYTICS_BEACON = 'https://static.cloudflareinsights.com/beacon.min.js';
 
 function origin(page: PublicPageContext, siteUrl?: string): string {
@@ -95,18 +93,6 @@ export function createPlugin() {
           placement: 'body:end',
           code: VALIDATION_SCRIPT,
           key: 'himlio-validation',
-        },
-      ],
-    },
-    admin: {
-      portableTextBlocks: [
-        {
-          type: PRIVACY_BLOCK,
-          label: 'Privacy policy',
-          icon: 'shield',
-          description:
-            "The platform's privacy policy text, generated from the features the site uses (forms, booking, analytics). Add what else the company does around it; the company is responsible for the whole page.",
-          fields: [],
         },
       ],
     },

@@ -10,7 +10,7 @@
 // its client and server write in English: "Submitting...", its error and success messages,
 // "Step 1 of 2", and the server's field errors ("Phone must be a valid phone number"). It
 // watches the forms (.ec-form) and replaces exactly those texts (formText()).
-import { language } from '../booking/strings.js';
+import { language } from './language.js';
 
 export interface ValidationText {
   required: string;

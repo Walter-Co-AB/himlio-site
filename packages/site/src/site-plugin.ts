@@ -10,7 +10,6 @@ export function sitePlugin(): PluginDescriptor {
     id: 'himlio-site',
     version: '1.0.0',
     entrypoint: SITE_ENTRYPOINT,
-    componentsEntry: '@himlio/site/site/astro',
     options: {},
     capabilities: ['hooks.page-fragments:register'],
   } as PluginDescriptor;

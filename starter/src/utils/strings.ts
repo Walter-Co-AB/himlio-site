@@ -28,6 +28,8 @@ export const t = localized({
 		pauseLogos: "Pause the logo animation",
 		followUs: "Follow us",
 		privacyPolicy: "Privacy policy",
+		// The privacy policy page's URL: the footer links to it once it is published.
+		privacyPolicySlug: "privacy-policy",
 		openImage: "Open the image large",
 		closeImage: "Close",
 		previousImage: "Previous image",
@@ -64,6 +66,7 @@ export const t = localized({
 		pauseLogos: "Pausa logotypernas animation",
 		followUs: "Följ oss",
 		privacyPolicy: "Integritetspolicy",
+		privacyPolicySlug: "integritetspolicy",
 		openImage: "Visa bilden stor",
 		closeImage: "Stäng",
 		previousImage: "Föregående bild",

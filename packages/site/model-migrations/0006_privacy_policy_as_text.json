@@ -1,0 +1,9 @@
+{
+  "$schema": "https://emdashcms.com/seed.schema.json",
+  "version": "1",
+  "meta": {
+    "name": "0006_privacy_policy_as_text",
+    "description": "The platform no longer generates a privacy policy: the Privacy policy block on existing pages becomes ordinary rich text with the same words, which the company now edits like any other text."
+  },
+  "privacyPolicyAsText": true
+}

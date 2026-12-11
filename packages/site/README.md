@@ -52,16 +52,16 @@ EmDash is pinned by this package, so a site can't drift to another EmDash versio
 
 A site imports only these; they follow semver (a breaking change is a major version):
 
-| Import                                                                                         | For                                                          |
-| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `@himlio/site`                                                                                 | `defineHimlioConfig()` in `astro.config.mjs`                 |
-| `@himlio/site/runtime`                                                                         | The runtime helpers below                                    |
-| `@himlio/site/emdash`, `@himlio/site/emdash/ui`, `@himlio/site/emdash/page`, `.../runtime`     | EmDash itself, at the version this package pins              |
-| `@himlio/site/forms`, `@himlio/site/booking`, `@himlio/site/booking/text`, `@himlio/site/site` | Forms, booking and the privacy policy outside content        |
-| `@himlio/site/worker`                                                                          | Re-exporting the platform Worker next to own Durable Objects |
+| Import                                                                                     | For                                                          |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
+| `@himlio/site`                                                                             | `defineHimlioConfig()` in `astro.config.mjs`                 |
+| `@himlio/site/runtime`                                                                     | The runtime helpers below                                    |
+| `@himlio/site/emdash`, `@himlio/site/emdash/ui`, `@himlio/site/emdash/page`, `.../runtime` | EmDash itself, at the version this package pins              |
+| `@himlio/site/forms`, `@himlio/site/booking`, `@himlio/site/booking/text`                  | Forms and booking outside content                            |
+| `@himlio/site/worker`                                                                      | Re-exporting the platform Worker next to own Durable Objects |
 
 The package exports more (`/middleware`, `/session-driver`, `/forms/plugin`, `/booking/plugin`,
-`/booking/astro`, `/booking/client`, `/booking/admin`, `/site/astro`, `/site/plugin`), but only
+`/booking/astro`, `/booking/client`, `/booking/admin`, `/site/plugin`), but only
 for the platform and EmDash to load: they are internal and change without notice. What
 `himlio.json` holds is its own contract: [docs/himlio-json.md](docs/himlio-json.md).
 
@@ -76,7 +76,6 @@ for the platform and EmDash to load: they are internal and change without notice
 | `siteDescription(Astro.cache)`                                 | The Tagline from the admin (Settings → General), or `undefined`.                                                                |
 | `socialLinks(Astro.cache)`, `socialLinksFrom(settings.social)` | The social profiles from Settings → Social as `{ network, label, url }`; a username or a full URL both work.                    |
 | `newsPath()`, `postPath(slug)`, `feedPath()`                   | News URLs in the site's language: `"nyheter"`, `/nyheter/<slug>`, `/nyheter/rss.xml` on a Swedish site.                         |
-| `privacyPolicyPath()`                                          | The path of the published page with the Privacy policy block (for a footer link), or `undefined`.                               |
 
 Pass `Astro.cache` so cached pages are purged when the content changes.
 
@@ -203,14 +202,9 @@ The platform's site plugin (`himlio-site`) adds these to every site, with no cod
   business's search result and map listing.
 - **Visitor statistics.** Cloudflare Web Analytics, cookieless, on every public page when
   `himlio.json` has `analytics.cloudflare_token` (set by the platform).
-- **Privacy policy.** A rich-text block, Privacy policy (`himlio-privacy`), that renders a
-  policy in the site's language from what the site uses: forms, booking (with its retention
-  times), Turnstile, analytics, cookies, Cloudflare as processor, the visitor's rights. The
-  platform adds the page (`/integritetspolicy` or `/privacy-policy`) as a draft with the block
-  in a Text section, unless a page has the block already or the slug is taken. The company
-  reads it, adds what else it does around the block and publishes it; it is responsible for
-  the text. Outside content: `import { PrivacyPolicy } from '@himlio/site/site'`.
-
+- **No privacy policy.** The platform doesn't write or show one: each site has its own page,
+  written for what it uses. [docs/personal-data.md](docs/personal-data.md) lists what the
+  platform does with personal data, with a starting text in Swedish.
 - **Form validation in the site's language.** Forms and booking use the browser's validation,
   whose messages follow the visitor's browser. A small script on every page replaces them with
   the site's language ("Fyll i det här fältet.", "Ange en giltig e-postadress."), and on a site
