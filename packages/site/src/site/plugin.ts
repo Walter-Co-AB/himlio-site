@@ -4,11 +4,14 @@
 //     settings, Company details and social links (./business.ts).
 //   - Cloudflare Web Analytics on every public page, when himlio.json has a token.
 //   - Form validation messages in the site's language (./validation.ts), on every public page.
+//   - The web app manifest, home-screen icon and theme colour, when the site has the app option
+//     (../app.ts, ./app-head.ts).
 import { definePlugin, getEmDashCollection, getSiteSettings } from 'emdash';
 import type { PageFragmentContribution, PageMetadataContribution, PublicPageContext } from 'emdash';
-import { facts } from 'virtual:himlio/config';
+import { app, facts } from 'virtual:himlio/config';
 import { contactDetails } from '../runtime/contact.js';
 import { socialLinksFrom } from '../runtime/social.js';
+import { appHead } from './app-head.js';
 import { businessJsonLd } from './business.js';
 import { validationScript } from './validation.js';
 
@@ -88,6 +91,16 @@ export function createPlugin() {
       },
       'page:fragments': () => [
         ...(analytics() ? [analytics()!] : []),
+        ...(app
+          ? [
+              {
+                kind: 'html',
+                placement: 'head',
+                html: appHead(app.themeColor),
+                key: 'himlio-app',
+              } as const,
+            ]
+          : []),
         {
           kind: 'inline-script',
           placement: 'body:end',

@@ -6,8 +6,14 @@ import icon from "astro-iconset";
 import { Features } from "lightningcss";
 
 export default defineHimlioConfig({
-	// The site's own content-model migrations (Himlio): sections added after a site was made.
-	himlio: { modelMigrations: "src/model-migrations" },
+	himlio: {
+		// The site's own content-model migrations (Himlio): sections added after a site was made.
+		modelMigrations: "src/model-migrations",
+		// The icon and name when a visitor adds the site to their home screen, and the browser's
+		// toolbar colour (Himlio). Replace the placeholder icon with the customer's: square, at
+		// least 512×512 or an SVG.
+		app: { icon: "src/assets/app-icon.svg", themeColor: "#ffffff" },
+	},
 	vite: {
 		css: {
 			// Keep light-dark() native so the footer theme switcher works in

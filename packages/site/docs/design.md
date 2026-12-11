@@ -178,6 +178,8 @@ two sections next to each other have doubled or missing space.
       each variant. No horizontal scroll at 390 px.
 - [ ] Every visible text is editable in the admin; nothing in the design depends on copy.
 - [ ] Forms and booking look like the rest of the site (`forms.css`).
+- [ ] The home-screen icon (`src/assets/app-icon.*`, `app` in `astro.config.mjs`) is the
+      customer's, and `themeColor` matches the header.
 - [ ] Contrast and focus checked; reduced motion respected.
 - [ ] No third-party requests (fonts, scripts, images) without the customer's consent.
 - [ ] `npm run verify` passes; the screenshots artifact looks right.
