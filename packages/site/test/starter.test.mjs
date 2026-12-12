@@ -51,7 +51,13 @@ const PUBLIC_EXPORTS = [
   './forms',
   './worker',
 ];
-const INTERNAL_EXPORTS = ['./middleware', './session-driver', './forms/plugin', './site/plugin'];
+const INTERNAL_EXPORTS = [
+  './middleware',
+  './session-driver',
+  './cache-provider',
+  './forms/plugin',
+  './site/plugin',
+];
 
 test('every export is public or internal, and the README says which', () => {
   const exports = Object.keys(JSON.parse(read('packages/site/package.json')).exports);

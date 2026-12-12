@@ -12,7 +12,6 @@
 // A function around the whole config, not just an integration, because Astro needs the adapter
 // in the top-level `adapter` field: from an integration list, `astro dev` doesn't run.
 import cloudflare from '@astrojs/cloudflare';
-import { cacheCloudflare } from '@astrojs/cloudflare/cache';
 import react from '@astrojs/react';
 import { d1, r2 } from '@emdash-cms/cloudflare';
 import { cloudflareEmail } from '@emdash-cms/cloudflare/plugins';
@@ -89,7 +88,9 @@ function himlio(options: HimlioOptions) {
   // integration's, so a session driver set later would be too late (it would add KV).
   const settings = {
     // Workers Cache for public pages (himlio({ cache })); routes and lifetimes: routeRules.
-    ...(options.cache ? { cache: { provider: cacheCloudflare() } } : {}),
+    ...(options.cache
+      ? { cache: { provider: { name: 'cloudflare', entrypoint: '@himlio/site/cache-provider' } } }
+      : {}),
     site: facts.url ?? undefined,
     output: 'server' as const,
     // Sessions in D1 instead of the Cloudflare adapter's default KV store.

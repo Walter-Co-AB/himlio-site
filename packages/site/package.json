@@ -1,6 +1,6 @@
 {
   "name": "@himlio/site",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "description": "The Himlio platform for an EmDash site: Astro integration, Worker runtime and build tooling.",
   "license": "MIT",
   "type": "module",
@@ -41,6 +41,10 @@
     "./middleware": {
       "types": "./dist/runtime/middleware.d.ts",
       "default": "./dist/runtime/middleware.js"
+    },
+    "./cache-provider": {
+      "types": "./dist/runtime/cache-provider.d.ts",
+      "default": "./dist/runtime/cache-provider.js"
     },
     "./session-driver": {
       "types": "./dist/runtime/session-d1.d.ts",
