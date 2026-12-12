@@ -18,21 +18,12 @@ export default defineHimlioConfig({
 		cache: true,
 		images: true,
 	},
-	// What is cached and for how long. The tags must name every collection the pages show, the
-	// layout and sections included (`company`: the contact details in the footer; `posts`: News
-	// sections), so publishing purges them. Add a rule for each new public route.
+	// Which public routes are cached, and for how long. Any edit in the admin purges every
+	// cached page (the platform), so no tags. Add a rule for each new public route.
 	routeRules: {
-		"/": { maxAge: 3600, swr: 86400, tags: ["pages", "posts", "company"] },
-		"/[slug]": {
-			maxAge: 3600,
-			swr: 86400,
-			tags: ["pages", "posts", "company"],
-		},
-		"/[section]/[slug]": {
-			maxAge: 3600,
-			swr: 86400,
-			tags: ["posts", "company"],
-		},
+		"/": { maxAge: 3600, swr: 86400 },
+		"/[slug]": { maxAge: 3600, swr: 86400 },
+		"/[section]/[slug]": { maxAge: 3600, swr: 86400 },
 	},
 	vite: {
 		css: {

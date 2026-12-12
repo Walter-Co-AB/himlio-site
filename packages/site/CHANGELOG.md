@@ -9,6 +9,23 @@ up; they never reach a site by themselves.
 Format, which tools parse (the platform's upgrade pull requests): one `## X.Y.Z` heading per
 version, newest first, each with a `### Sites` subsection.
 
+## 2.3.1
+
+- **Page caching: any edit purges every cached page.** EmDash purges only the pages tagged with
+  what changed, and a tag that a layout or section adds after the page starts streaming never
+  reaches the cache: a route rule had to name every collection its pages show (`company` for the
+  footer's contact details, `posts` for a News section), and one that didn't left pages stale
+  for up to a day after an edit. The platform now tags
+  every cached page with `himlio:site` and purges that tag on every change, so a missing tag
+  can't leave a page stale. Route rules need only `maxAge` and `swr`; tags still work.
+- Site rules: page caching in "What's where" (a rule for each new public route).
+- Starter: route rules without tags.
+
+### Sites
+
+- **Optional**: remove `tags` from `routeRules` in `astro.config.mjs`; they no longer matter.
+  Nothing else to do: the purge fix applies as soon as the site runs 2.3.1.
+
 ## 2.3.0
 
 - **Image resizing works**: in 2.2.0, `images: true` resized nothing, because EmDash only

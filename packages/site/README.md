@@ -60,7 +60,7 @@ A site imports only these; they follow semver (a breaking change is a major vers
 | `@himlio/site/forms`                                                                       | Forms outside content                                        |
 | `@himlio/site/worker`                                                                      | Re-exporting the platform Worker next to own Durable Objects |
 
-The package exports more (`/middleware`, `/session-driver`, `/forms/plugin`, `/site/plugin`), but only
+The package exports more (`/middleware`, `/session-driver`, `/cache-provider`, `/forms/plugin`, `/site/plugin`), but only
 for the platform and EmDash to load: they are internal and change without notice. What
 `himlio.json` holds is its own contract: [docs/himlio-json.md](docs/himlio-json.md).
 
@@ -213,26 +213,26 @@ Reserved binding names: `DB`, `MEDIA`, `EMAIL`, `HIMLIO_SLUG`, `ASSETS`, `EMDASH
 
 **Page caching** (`himlio: { cache: true }`) puts Cloudflare's Workers Cache in front of the
 site: a cached page is answered without running the Worker or reading the database. It uses
-Astro's route cache with `cacheCloudflare()`, so EmDash's own invalidation applies: publishing,
-unpublishing or deleting an entry purges the pages tagged with its collection and id, and saving
-settings or a menu purges the pages that show them. Responses for signed-in editors, previews
-and edit mode are never cached (EmDash), and 404s are kept at most a minute.
+Astro's route cache with Cloudflare's provider, purged by EmDash: publishing, unpublishing or
+deleting an entry, saving settings, a menu or a widget area. **Any such change purges every
+cached page of the site**, whatever it shows: on a site of a few dozen pages that costs one
+render per page, and a page can never be left stale by a tag it lacks. Responses for signed-in
+editors, previews and edit mode are never cached (EmDash), and 404s are kept at most a minute.
 
-The site decides what is cached, in `routeRules` next to `himlio` in `defineHimlioConfig()`:
-one rule per public route, with `maxAge`, `swr` and **the collections the route's pages show**:
+The site decides which routes are cached and for how long, in `routeRules` next to `himlio` in
+`defineHimlioConfig()`, one rule per public route:
 
 ```js
 routeRules: {
-  '/': { maxAge: 3600, swr: 86400, tags: ['pages', 'posts', 'company'] },
-  '/[slug]': { maxAge: 3600, swr: 86400, tags: ['pages', 'posts', 'company'] },
-  '/[section]/[slug]': { maxAge: 3600, swr: 86400, tags: ['posts', 'company'] },
+  '/': { maxAge: 3600, swr: 86400 },
+  '/[slug]': { maxAge: 3600, swr: 86400 },
+  '/[section]/[slug]': { maxAge: 3600, swr: 86400 },
 },
 ```
 
-The tags must include every collection a page renders anywhere, the layout and sections too
-(`company` for the contact details in the footer, `posts` for a News section). Astro sends the
-cache headers when the page starts streaming, so `Astro.cache.set()` from a layout or component
-comes too late to add tags. Never use a rule like `/[...path]`: it would also match `/_emdash`.
+A route without a rule is not cached. Tags in a rule still work but aren't needed. Don't cache a
+route whose response depends on the visitor (a cookie, a query string the page reads, the time
+of day beyond `maxAge`), and never use a rule like `/[...path]`: it would also match `/_emdash`.
 `astro dev` never caches; check the headers (`Cloudflare-CDN-Cache-Control`, `Cache-Tag`) with
 `astro build` and `astro preview`.
 
